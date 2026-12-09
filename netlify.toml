@@ -1,0 +1,16 @@
+# Netlify hosts the game as an installable app that plays offline (README: "Install as an app").
+# Only what the game needs is published: no docs, tools or reference images.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -R game.html index.html sw.js manifest.webmanifest icons src dist/"
+  publish = "dist"
+
+# the browser always checks for a new service worker, so updates reach installed copies
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"

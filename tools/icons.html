@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ranger · app icons</title>
+<style>
+  body{margin:0;padding:20px;background:#2a2732;color:#ccc;font:12px ui-monospace,Menlo,monospace}
+  .row{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
+  figure{margin:0;text-align:center} canvas{display:block;margin-bottom:6px}
+  .mask{border-radius:50%}
+</style>
+</head>
+<body>
+<!-- The PWA icons (icons/*.png), drawn from the game's own art. Regenerate with tools/icons.sh.
+     Open in a browser to look at them; maskable icons are also shown cropped to a circle. -->
+<div class="row" id="row"></div>
+<script>
+(function () {
+  const ICONS = [ // name, size, maskable (Android crops these: keep the art in the middle 80%)
+    ['icon-192', 192, false], ['icon-512', 512, false],
+    ['icon-maskable-192', 192, true], ['icon-maskable-512', 512, true],
+    ['apple-touch-icon', 180, true], ['favicon-32', 32, false],
+  ];
+  const load = (list, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = '../src/' + list[i++]; e.onload = next; e.onerror = next; document.head.appendChild(e); }; next(); };
+  const m = document.createElement('script'); m.src = '../src/manifest.js';
+  m.onload = () => load(ART_SCRIPTS, () => {
+    const head = ART.byId['hero.head'];
+    function draw(c, n, mask) {
+      // backdrop: the title screen's deep purple, a warm glow behind the helmet
+      c.fillStyle = '#060509'; c.fillRect(0, 0, n, n);
+      const g = c.createRadialGradient(n / 2, n * 0.47, n * 0.05, n / 2, n * 0.5, n * 0.62);
+      g.addColorStop(0, '#3a2a1c'); g.addColorStop(0.45, '#1a1322'); g.addColorStop(1, '#060509');
+      c.fillStyle = g; c.fillRect(0, 0, n, n);
+      // a gold ring (inside the maskable safe circle)
+      const R = n * (mask ? 0.375 : 0.45);
+      c.lineWidth = Math.max(1.5, n * 0.028); c.strokeStyle = '#c27510'; c.globalAlpha = 0.85;
+      c.beginPath(); c.arc(n / 2, n / 2, R, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+      // the Ranger's helmet (hero.head box is 68 x 56, centered a little high)
+      const k = (n * (mask ? 0.74 : 0.88)) / 68;
+      ART.draw(c, head, ART.makeState(head, 'idle', 0, { skin: 'ranger', dir: 'down', face: 'normal', time: 0 }), n / 2, n / 2 + 6 * k, k);
+    }
+    const row = document.getElementById('row');
+    ICONS.forEach(([name, n, mask]) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = n; draw(cv.getContext('2d'), n, mask);
+      const fig = document.createElement('figure'); fig.appendChild(cv);
+      if (mask) { const cm = document.createElement('canvas'); cm.width = cm.height = n; cm.className = 'mask'; cm.getContext('2d').drawImage(cv, 0, 0); fig.appendChild(cm); }
+      fig.appendChild(document.createTextNode(`${name} ${n}px`)); row.appendChild(fig);
+      const pre = document.createElement('pre'); pre.id = 'cap-' + name; pre.hidden = true; pre.textContent = cv.toDataURL('image/png'); document.body.appendChild(pre);
+    });
+  });
+  document.head.appendChild(m);
+})();
+</script>
+</body>
+</html>
