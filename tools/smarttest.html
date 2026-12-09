@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* SMART COMBOS: one check per decision (combo lab IDs), plus a crash sweep of every weapon / fusion /
+   character against every item. Prints JSON: {pass, fail, checks:[{id, ok, info}], sweep, errs}.
+   ?part=checks|sweep (one section). */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, P=GAME.Player, X=GAME.Combos, out={checks:[]}, errs=[];
+  console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,240)); window.onerror=(m)=>errs.push('onerror '+m);
+  const PART=new URLSearchParams(location.search).get('part');
+  const r2=(x)=>Math.round(x*100)/100;
+  X.set(true); // checks run with SMART COMBOS on (the toggle checks switch it off themselves)
+  function host(skin, items){
+    GAME.Floor.newRun({seed:3,skin}); G.mode='play';
+    const room=GAME.makeRoom({id:'st'+Math.random(),theme:'hangar',seed:3}); GAME.enterRoom(room); G.mode='play';
+    G.room.enemies=[]; G.room.shots=[]; G.room.bombs=[]; G.room.pickups=[];
+    for (let ty=0;ty<GAME.ROWS;ty++) for (let tx=0;tx<GAME.COLS;tx++) { const c=G.room.grid[ty]&&G.room.grid[ty][tx]; if(c) c.broken=true; }
+    const p=G.player; p.x=480; p.y=330; p.vx=p.vy=0; p.lockT=0; p.inv=999; p.hp=p.maxHp=12;
+    for (const id of items) P.give(id,{silent:true}); P.recalc(); p.lockT=0;
+    I.aim=()=>null; I.move=()=>[0,0];
+    return p;
+  }
+  function dummy(x,y){ const e=GAME.spawnEnemy('shambler',x,y,{active:true,noPoof:true}); e.def={...e.def,update:(e)=>{e.vx=0;e.vy=0;e.x=x;e.y=y;}}; e.hp=e.maxHp=1e6; e.contact=0; return e; }
+  const dmg=(e)=>Math.round(1e6-e.hp);
+  // play: aim(t) -> direction or null, for secs
+  function play(p, secs, aim){ let t=0; for(let i=0,n=Math.round(secs*60);i<n;i++){ p.inv=999; const a=typeof aim==='function'?aim(t):aim; I.aim=()=>a; GAME.simulate(1/60); t+=1/60; } I.aim=()=>null; }
+  const ret=(p,x,y)=>{ p.wdata.sxr={x,y,show:1,satA:0,satT:0,room:G.room}; };
+  const cnt=()=>Object.assign({},X.count);
+  const delta=(a,k)=>X.count[k]-a[k];
+  function check(id, what, fn){ let r; try{ r=fn(); }catch(e){ r={ok:false, info:'THREW '+String(e.stack||e).slice(0,300)}; } out.checks.push({id, what, ok:!!r.ok, info:r.info}); }
+  const volley=(items,skin='ranger')=>{ const p=host(skin,items); let n=0; const ov=P.fireVolley; P.fireVolley=(pp,aim,o)=>{ const r=ov(pp,aim,o); n=r.length; return r; }; I.aim=()=>'up'; GAME.simulate(1/60); P.fireVolley=ov; I.aim=()=>null; return {n, rate:r2(p.stats.rate)}; };
+  const perms=(a)=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i)).map(r=>[x].concat(r)));
+  const rollSet=(p,n=400)=>{ const seen=new Set(); const R=GAME.RNG(11); for(let i=0;i<n;i++){ G.run.seenItems=new Set(); const id=GAME.ItemPools.roll(GAME.ItemPools.all,R,[]); seen.add(id);} return seen; };
+  const W4=['plasma_lance','charge_coil','orbital_uplink','arc_blade'];
+  try{
+  if(!PART||PART==='checks'){
+    /* ---------------- which weapon fires (F1–F11, G3) */
+    check('F*','single weapons + every pair resolve to their fusion',()=>{ const want={plasma_lance:'sx_laser',charge_coil:'sx_charge',orbital_uplink:'sx_orbital',arc_blade:'sx_blade','plasma_lance+charge_coil':'sx_lancecoil','plasma_lance+orbital_uplink':'sx_lanceorb','plasma_lance+arc_blade':'sx_lanceblade','charge_coil+orbital_uplink':'sx_coilorb','charge_coil+arc_blade':'sx_coilblade','orbital_uplink+arc_blade':'sx_orbblade'}; const bad=[]; for(const k in want){ for(const order of perms(k.split('+'))){ const w=host('ranger',order).weapon; if(w!==want[k]) bad.push(order.join('>')+'='+w); } } return {ok:!bad.length, info:bad.join(', ')||'10 weapons/pairs, both orders'}; });
+    check('G3','3 weapons: the newest two fuse',()=>{ const w=host('ranger',['plasma_lance','charge_coil','orbital_uplink']).weapon; return {ok:w==='sx_coilorb', info:w}; });
+    check('F7','Hollow: body keeps the FIRST weapon item',()=>{ const p=host('hollow',['orbital_uplink','arc_blade']); return {ok:p.weapon==='sx_maul'&&p.maulFuse==='orbital', info:p.weapon+' fuse='+p.maulFuse}; });
+    check('F8','Hollow soul uses the item fusion',()=>{ const p=host('hollow',['orbital_uplink','arc_blade']); GAME.Items.defs[p.active.id].active.use(p); P.recalc(); const w=p.weapon; return {ok:w==='sx_orbblade', info:'soul weapon='+w}; });
+    check('F9','Fuse fuses with Orbital / Blade / Coil',()=>{ const w=['orbital_uplink','arc_blade','charge_coil'].map(i=>host('fuse',[i]).weapon); return {ok:w.join()==='sx_mortar,sx_bombblade,sx_megabomb'&&host('fuse',[]).weapon==='launcher', info:w.join(', ')}; });
+    check('F10','Hybrid fuses like Charge Coil',()=>{ const w=['plasma_lance','orbital_uplink','arc_blade'].map(i=>host('hybrid',[i]).weapon); return {ok:w.join()==='sx_lancecoil,sx_coilorb,sx_coilblade'&&host('hybrid',[]).weapon==='sx_charge', info:w.join(', ')}; });
+    /* ---------------- offers (G2, K1, B1, B2, B6, B8, B14, F9, P8, P20, S5) */
+    const offers=[['G2','2 weapons held: no more weapons',['ranger',['plasma_lance','orbital_uplink']],W4],['G2','Fuse + Orbital: no more weapons',['fuse',['orbital_uplink']],W4],
+      ['K1','Phantom: no Phase / Jump Jets',['phantom',[]],['phase_rounds','jump_jets']],['K1','Hybrid: no Jump Jets / Charge Coil',['hybrid',[]],['jump_jets','charge_coil']],['K1','Broker: no Tri-Barrel',['broker',[]],['tri_barrel']],
+      ['B14/F9','Fuse: no Phase / Plasma Lance',['fuse',[]],['phase_rounds','plasma_lance']],['B1/B8/S5','Lance: no Piercer / Ring / Long Barrel',['ranger',['plasma_lance']],['piercer','ring_projector','long_barrel']],
+      ['B1/B2','Coil: no Piercer / Phase',['ranger',['charge_coil']],['piercer','phase_rounds']],['P8','Orbital: no Ricochet',['ranger',['orbital_uplink']],['ricochet']],['B6','Blade: no Piercer / Phase',['ranger',['arc_blade']],['piercer','phase_rounds']],
+      ['P20','Gyro: no Ricochet (and back)',['ranger',['gyro_ring']],['ricochet']]];
+    for(const [id,what,[sk,its],bad] of offers) check(id,what,()=>{ const p=host(sk,its); const got=rollSet(p); const hit=bad.filter(b=>got.has(b)); return {ok:!hit.length&&got.size>10, info:hit.length?'offered: '+hit.join(','):`${got.size} items offered, none blocked`}; });
+    check('G8','weapons are still offered when they would idle a mod',()=>{ const p=host('ranger',['ricochet']); const got=rollSet(p); return {ok:got.has('orbital_uplink'), info:'orbital offered with Ricochet: '+got.has('orbital_uplink')}; });
+    check('sanity','plain Ranger still gets every weapon offered',()=>{ const got=rollSet(host('ranger',[])); const m=W4.filter(w=>!got.has(w)); return {ok:!m.length, info:m.join(',')||'all 4'}; });
+    /* ---------------- multishot counts + prices (C12–C16, G6, C15) */
+    check('C12','Tri + Quad = 5 rounds, both orders',()=>{ const r=perms(['tri_barrel','quad_array']).map(o=>volley(o).n); return {ok:r.every(n=>n===5), info:r.join(',')}; });
+    check('C13','Tri + Flak = 12 pellets (5 + 3+2+2), both orders',()=>{ const r=perms(['tri_barrel','flak_choke']).map(o=>volley(o).n); return {ok:r.every(n=>n===12), info:r.join(',')}; });
+    check('C14','Quad + Flak = 13 (Flak no longer replaces Quad)',()=>{ const r=perms(['quad_array','flak_choke']).map(o=>volley(o).n); return {ok:r.every(n=>n===13), info:r.join(',')}; });
+    check('E7','Tri + Quad + Flak = 14 in every order',()=>{ const r=perms(['tri_barrel','quad_array','flak_choke']).map(o=>volley(o).n); return {ok:r.every(n=>n===14), info:r.join(',')}; });
+    check('C15','Broker counts as Tri: +Quad = 5, +Flak = 12',()=>{ const a=volley([],'broker').n, b=volley(['quad_array'],'broker').n, c=volley(['flak_choke'],'broker').n; return {ok:a===3&&b===5&&c===12, info:`${a}, ${b}, ${c}`}; });
+    check('C16','only the biggest fire-rate cut applies (Tri+Quad+Flak)',()=>{ const v=volley(['tri_barrel','quad_array','flak_choke']); return {ok:v.rate===1.35, info:'rate '+v.rate+' (2.7 x 0.5)'}; });
+    check('G6','Flak on Orbital costs x0.8 (not x0.5)',()=>{ const p=host('ranger',['orbital_uplink','flak_choke']); return {ok:r2(p.stats.rate)===2.16, info:'rate '+r2(p.stats.rate)}; });
+    check('G4','Flak pellets hit for 60%, extra pellets weaker',()=>{ const p=host('ranger',['flak_choke']); let d5; const ov=P.fireVolley; P.fireVolley=(pp,aim,o)=>{ const r=ov(pp,aim,o); d5=r[0].dmg; return r; }; I.aim=()=>'up'; GAME.simulate(1/60); const p2=host('ranger',['flak_choke','tri_barrel']); let d12; P.fireVolley=(pp,aim,o)=>{ const r=ov(pp,aim,o); d12=r[0].dmg; return r; }; I.aim=()=>'up'; GAME.simulate(1/60); P.fireVolley=ov; return {ok:r2(d5)===r2(3.5*0.6)&&d12<d5, info:`flak pellet ${r2(d5)}, with tri ${r2(d12)}`}; });
+    /* ---------------- beams (C1–C4, G5, P1–P5, H1–H3, B9) */
+    const beams=(items,setup)=>{ const p=host('ranger',items); if(setup) setup(p); play(p,0.3,'up'); I.aim=()=>'up'; GAME.simulate(1/60); const W=p.wdata.sx_laser; I.aim=()=>null; return {p,W}; };
+    check('C1','Lance + Tri / Quad = 3 / 4 beams',()=>{ const a=beams(['plasma_lance','tri_barrel']).W.beams.length, b=beams(['plasma_lance','quad_array']).W.beams.length; return {ok:a===3&&b===4, info:`${a}, ${b}`}; });
+    check('C2','Lance + Flak = 7 short tight beams; + Tri = 14',()=>{ const a=beams(['plasma_lance','flak_choke']).W, b=beams(['plasma_lance','flak_choke','tri_barrel']).W; const L=Math.hypot(a.beams[0].pts.at(-1).x-a.beams[0].pts[0].x,a.beams[0].pts.at(-1).y-a.beams[0].pts[0].y); return {ok:a.beams.length===7&&b.beams.length===14&&L<260, info:`${a.beams.length} beams ${Math.round(L)}u long, +tri ${b.beams.length}`}; });
+    check('G5','overlapping beams all hit one enemy',()=>{ const one=(its)=>{ const p=host('ranger',its); const e=dummy(480,250); play(p,3,'up'); return dmg(e); }; const a=one(['plasma_lance']), b=one(['plasma_lance','tri_barrel']); return {ok:b>a*1.6, info:`lance ${a}, +tri ${b}`}; });
+    check('P1','Lance + Seeker bends onto an off-line enemy',()=>{ const one=(its)=>{ const p=host('ranger',its); const e=dummy(600,200); play(p,2,'up'); return dmg(e); }; const a=one(['plasma_lance']), b=one(['plasma_lance','seeker']); return {ok:a===0&&b>0, info:`plain ${a}, seeker ${b}`}; });
+    check('P2','Lance + Wave = a wavy beam',()=>{ const W=beams(['plasma_lance','wave_emitter']).W; return {ok:W.beams[0].bent&&W.beams[0].pts.length>10, info:'points '+W.beams[0].pts.length}; });
+    check('P3','Lance + Ricochet bounces off walls',()=>{ const W=beams(['plasma_lance','ricochet']).W; const n=W.beams[0].pts.filter(q=>q.bend).length; return {ok:n>=1, info:n+' bounces'}; });
+    check('P4','Lance + Gyro = a laser ring that hurts what touches it',()=>{ const p=host('ranger',['plasma_lance','gyro_ring']); const e=dummy(480+60,330); play(p,2,'up'); return {ok:p.wdata.sx_laser&&dmg(e)>0, info:'ring dmg '+dmg(e)}; });
+    check('H1','Lance + Splitter forks at the first enemy',()=>{ const W=beams(['plasma_lance','splitter'],()=>dummy(480,220)).W; return {ok:W.beams.filter(b=>b.fork).length===2, info:W.beams.length+' paths'}; });
+    check('H2','Lance + Arc Coil arcs to a neighbour',()=>{ const p=host('ranger',['plasma_lance','arc_coil']); dummy(480,220); const e2=dummy(600,220); play(p,2,'up'); return {ok:dmg(e2)>0, info:'neighbour dmg '+dmg(e2)}; });
+    check('H3','Lance + Rocket Pod: small blasts on hit (G9 timed)',()=>{ const p=host('ranger',['plasma_lance','rocket_pod']); dummy(480,220); let n=0; const oe=GAME.explode; GAME.explode=(...a)=>{n++; return oe(...a);}; play(p,2,'up'); GAME.explode=oe; return {ok:n>=3&&n<=7, info:n+' blasts in 2 s'}; });
+    check('C3/P5','Coil: 3 mega beams with Tri; Seeker bends them',()=>{ const p=host('ranger',['charge_coil','tri_barrel','seeker']); const e=dummy(600,200); play(p,3,(t)=>p.wdata.sxc&&p.wdata.sxc.full?null:'up'); return {ok:dmg(e)>0, info:'off-line dmg '+dmg(e)}; });
+    check('C4','Coil + Flak = a short wide cone',()=>{ const p=host('ranger',['charge_coil','flak_choke']); const e=dummy(505,215); let cone=false; play(p,3,(t)=>{ const W=p.wdata.sxc; if(W&&W.beam&&W.beam.cone) cone=true; return W&&W.full?null:'up'; }); return {ok:cone&&dmg(e)>0, info:`cone ${cone}, dmg ${dmg(e)}`}; });
+    check('B9','Coil + Ring = one huge expanding ring',()=>{ const p=host('ranger',['charge_coil','ring_projector']); let big=0; play(p,2.5,(t)=>{ big=Math.max(big,...G.room.shots.filter(s=>s.team==='player').map(s=>s.r),0); const W=p.wdata.sxc; return W&&W.full?null:'up'; }); return {ok:big>60, info:'ring radius '+Math.round(big)}; });
+    check('S5','Long Barrel charges the Coil faster',()=>{ const t=(its)=>{ const p=host('ranger',its); let k=0; for(;k<300;k++){ I.aim=()=>'up'; GAME.simulate(1/60); if(p.wdata.sxc&&p.wdata.sxc.full) break; } return k; }; const a=t(['charge_coil']), b=t(['charge_coil','long_barrel']); return {ok:b<a, info:`${a} -> ${b} frames`}; });
+    check('S5','Mega Slug never makes the Coil charge slower than before',()=>{ const t=(its)=>{ const p=host('ranger',its); let k=0; for(;k<400;k++){ I.aim=()=>'up'; GAME.simulate(1/60); if(p.wdata.sxc&&p.wdata.sxc.full) break; } return k; }; const a=t(['charge_coil','mega_slug']); X.set(false); const p0=host('ranger',['charge_coil','mega_slug']); let k0=0; for(;k0<400;k0++){ I.aim=()=>'up'; GAME.simulate(1/60); if(p0.wdata.charge&&p0.wdata.charge.full) break; } X.set(true); return {ok:a<=k0+1, info:`smart ${a} frames, old ${k0}`}; });
+    check('S9','range lengthens Hybrid\'s beam',()=>{ const L=(its)=>{ const p=host('hybrid',its); p.x=200; let m=0; play(p,2,(t)=>{ const B=p.wdata.sxc&&p.wdata.sxc.beam; if(B&&B.beams) for(const b of B.beams){ const a=b.pts[0],z=b.pts.at(-1); m=Math.max(m,Math.hypot(z.x-a.x,z.y-a.y)); } return 'right'; }); return Math.round(m); }; const a=L([]), b=L(['long_barrel']); return {ok:a>=220&&a<=235&&b>a+40, info:`${a} -> ${b}`}; });
+    /* ---------------- orbital (C5, C6, P6, P7, P9, H4–H6, B3–B5, S3, S4) */
+    const fireOrb=(items,setup)=>{ const p=host('ranger',items); ret(p,480,200); if(setup) setup(p); const c0=cnt(); I.aim=()=>'up'; GAME.simulate(1/60); I.aim=()=>null; ret(p,480,200); play(p,0.6,null); return {p,c0}; };
+    check('C5','Orbital + Tri / Quad = 3 / 4 strikes (+both = 5)',()=>{ const r=[['tri_barrel'],['quad_array'],['tri_barrel','quad_array']].map(m=>{ const {c0}=fireOrb(['orbital_uplink'].concat(m)); return delta(c0,'strikes'); }); return {ok:r.join()==='3,4,5', info:r.join(', ')}; });
+    check('C6','Orbital + Flak = 5 small strikes (+Tri = 12)',()=>{ const a=fireOrb(['orbital_uplink','flak_choke']), na=delta(a.c0,'strikes'), b=fireOrb(['orbital_uplink','flak_choke','tri_barrel']), nb=delta(b.c0,'strikes'); return {ok:na===5&&nb===12, info:`${na}, ${nb}`}; });
+    check('P6','Orbital + Seeker: the reticle drifts onto an enemy when you let go',()=>{ const p=host('ranger',['orbital_uplink','seeker']); ret(p,300,450); const e=dummy(650,200); play(p,2.5,null); const W=p.wdata.sxr; const d=Math.hypot(W.x-e.x,W.y-e.y); return {ok:d<30, info:'distance '+Math.round(d)}; });
+    check('P7/B5','Orbital + Wave / Ring: each strike sends out a ring',()=>{ const a=fireOrb(['orbital_uplink','wave_emitter']), na=delta(a.c0,'rings'), b=fireOrb(['orbital_uplink','ring_projector']), nb=delta(b.c0,'rings'); return {ok:na===1&&nb===1, info:`${na}, ${nb}`}; });
+    check('P9','Orbital + Gyro: satellites circle the reticle and hit',()=>{ const p=host('ranger',['orbital_uplink','gyro_ring']); ret(p,480,200); const e=dummy(522,200); play(p,2,null); return {ok:dmg(e)>0, info:'dmg without firing '+dmg(e)}; });
+    check('H4','Orbital + Splitter: each strike sprays pellets',()=>{ const {c0}=fireOrb(['orbital_uplink','splitter']); return {ok:delta(c0,'pellets')===6, info:delta(c0,'pellets')+' pellets'}; });
+    check('H5','Orbital + Arc Coil chains to a neighbour',()=>{ const {p}=fireOrb(['orbital_uplink','arc_coil'],(p)=>{ dummy(480,200); p.e2=dummy(600,200); }); return {ok:dmg(p.e2)>0, info:'neighbour dmg '+dmg(p.e2)}; });
+    check('H6','Orbital + Rocket Pod: rockets fall and blow up like bombs',()=>{ let n=0; const oe=GAME.explode; GAME.explode=(...a)=>{n++; return oe(...a);}; const {p}=fireOrb(['orbital_uplink','rocket_pod'],(p)=>{ p.e=dummy(480,200); }); GAME.explode=oe; return {ok:n===1&&dmg(p.e)>0, info:`${n} blast, dmg ${dmg(p.e)}`}; });
+    check('B3','Orbital + Piercer hits a burrowed enemy',()=>{ const run1=(its)=>{ let e; fireOrb(its,(p)=>{ e=dummy(480,200); e.hidden=true; }); return dmg(e); }; const a=run1(['orbital_uplink']), b=run1(['orbital_uplink','piercer']); return {ok:a===0&&b>0, info:`plain ${a}, piercer ${b}`}; });
+    check('B4/S3','Mega Slug / Long Barrel grow the strike',()=>{ const hit=(its)=>{ let e; fireOrb(its,(p)=>{ e=dummy(480+72,200); }); return dmg(e)>0; }; return {ok:!hit(['orbital_uplink'])&&hit(['orbital_uplink','mega_slug'])&&hit(['orbital_uplink','long_barrel','mutagen']), info:'a dummy 72u out is hit only when bigger'}; });
+    check('S4','shot speed makes strikes come faster',()=>{ const gap=(its)=>{ const {p}=fireOrb(its); return 1/(p.stats.rate*0.5)/Math.max(0.5,p.stats.shotSpeed); }; return {ok:gap(['orbital_uplink','long_barrel'])<gap(['orbital_uplink']), info:`${r2(gap(['orbital_uplink']))} -> ${r2(gap(['orbital_uplink','long_barrel']))} s`}; });
+    check('F11','Wire + Orbital: Buddy flies to the reticle',()=>{ const p=host('wire',['orbital_uplink']); play(p,1,'right'); const W=p.wdata.sxr, d=Math.hypot(p.drone.x-W.x,p.drone.y-W.y); return {ok:d<20, info:'Buddy to reticle '+Math.round(d)}; });
+    /* ---------------- blades (C7, C8, P10–P13, H7, B7, S1, S2) */
+    const throwB=(items,skin='ranger')=>{ const p=host(skin,items); const c0=cnt(); I.aim=()=>'up'; GAME.simulate(1/60); I.aim=()=>null; return {p,c0,blades:G.room.shots.filter(s=>s.team==='player'&&s.phase)}; };
+    check('C7/C8','Blade + Tri / Flak = 3 blades / 5 small blades',()=>{ const a=throwB(['arc_blade','tri_barrel']), b=throwB(['arc_blade','flak_choke']); return {ok:a.blades.length===3&&b.blades.length===5&&b.blades[0].size<a.blades[0].size, info:`${a.blades.length}, ${b.blades.length}`}; });
+    check('C7','next throw only once every blade is back',()=>{ const p=host('ranger',['arc_blade','tri_barrel']); const c0=cnt(); play(p,0.5,'up'); return {ok:delta(c0,'blades')===3, info:delta(c0,'blades')+' blades thrown in 0.5 s'}; });
+    check('P10','Blade + Seeker curves onto an off-line enemy',()=>{ const one=(its)=>{ const p=host('ranger',its); const e=dummy(600,200); play(p,2,'up'); return dmg(e); }; const a=one(['arc_blade']), b=one(['arc_blade','seeker']); return {ok:b>a, info:`plain ${a}, seeker ${b}`}; });
+    check('P12','Blade + Ricochet bounces before coming back',()=>{ const {p,blades}=throwB(['arc_blade','ricochet']); p.x=480; p.y=150; let b=0; play(p,1.5,null); return {ok:blades[0].bounces>=1, info:blades[0].bounces+' bounces'}; });
+    check('P13','Blade + Gyro: one lap around you before the catch',()=>{ const {p,blades}=throwB(['arc_blade','gyro_ring']); let orbit=false; for(let i=0;i<180;i++){ GAME.simulate(1/60); if(blades[0].phase==='orbit') orbit=true; } return {ok:orbit, info:'orbit phase seen: '+orbit}; });
+    check('B7','Blade + Ring = a spinning ring, bigger',()=>{ const a=throwB(['arc_blade']).blades[0], b=throwB(['arc_blade','ring_projector']).blades[0]; return {ok:b.ringy&&b.r>a.r*1.5, info:`r ${Math.round(a.r)} -> ${Math.round(b.r)}`}; });
+    check('H7','Blade + Splitter throws pellets off every cut',()=>{ const p=host('ranger',['arc_blade','splitter']); dummy(480,240); const c0=cnt(); play(p,1.5,'up'); return {ok:delta(c0,'pellets')>=2, info:delta(c0,'pellets')+' pellets'}; });
+    check('S1/S2','fire rate and range make the blade faster',()=>{ const sp=(its)=>Math.round(Math.hypot(throwB(['arc_blade'].concat(its)).blades[0].vx,throwB(['arc_blade'].concat(its)).blades[0].vy)); const a=sp([]), b=sp(['nebula_fizz']), c=sp(['long_barrel']); return {ok:b>a&&c>a, info:`${a}, fizz ${b}, barrel ${c}`}; });
+    /* ---------------- fusions in play (F1–F6) */
+    const fusionDmg=(its,aimFn,setup)=>{ const p=host('ranger',its); const e=dummy(480,210); if(setup) setup(p,e); play(p,4,aimFn(p)); return dmg(e); };
+    const tapCharge=(p)=>()=>{ const W=p.wdata.sxc; return W&&W.full?null:'up'; };
+    check('F1','Lance + Coil: charge, then a long thick beam',()=>{ const p=host('ranger',['plasma_lance','charge_coil']); const e=dummy(480,210); let dur=0; play(p,4,(t)=>{ const W=p.wdata.sxc; if(W&&W.beam) dur=Math.max(dur,W.beam.dur); return t<1.6?'up':null; }); return {ok:dur>=2&&dmg(e)>0, info:`beam ${r2(dur)} s, dmg ${dmg(e)}`}; });
+    check('F2','Lance + Orbital: a laser pillar on the reticle',()=>{ const d=fusionDmg(['plasma_lance','orbital_uplink'],(p)=>()=>{ ret(p,480,210); return 'up'; }); return {ok:d>0, info:'dmg '+d}; });
+    check('F3','Lance + Blade: the tether burns what crosses it',()=>{ const one=(its)=>{ const p=host('ranger',its); const e=dummy(640,330); play(p,3,'right'); return dmg(e); }; const a=one(['arc_blade']), b=one(['arc_blade','plasma_lance']); return {ok:b>a*1.3, info:`blade ${a}, blade + tether ${b}`}; });
+    check('F4','Coil + Orbital: steering charges; release = a bigger strike',()=>{ const p=host('ranger',['charge_coil','orbital_uplink']); ret(p,480,210); const e=dummy(480,210); const c0=cnt(); let ch=0; play(p,2.2,(t)=>{ ch=Math.max(ch,p.wdata.sxc?p.wdata.sxc.charge:0); ret(p,480,210); return t<1.5?'up':null; }); return {ok:ch>1&&delta(c0,'strikes')===1&&dmg(e)>25, info:`charge ${r2(ch)}, ${delta(c0,'strikes')} strike, dmg ${dmg(e)}`}; });
+    check('F5','Coil + Blade: a charged blade is bigger',()=>{ const p=host('ranger',['charge_coil','arc_blade']); let size=0; play(p,2,(t)=>{ for(const s of G.room.shots) if(s.phase) size=Math.max(size,s.size); return t<1.3?'up':null; }); return {ok:size>1.6, info:'blade size '+r2(size)}; });
+    check('F6','Orbital + Blade: blades keep dropping and several fly at once',()=>{ const p=host('ranger',['orbital_uplink','arc_blade','overclock']); p.y=470; const e=dummy(480,110); let most=0; play(p,2.5,(t)=>{ ret(p,480,110); p.x=480; p.y=470; most=Math.max(most,G.room.shots.filter(s=>s.phase).length); return 'up'; }); return {ok:most>=2&&dmg(e)>0, info:`${most} blades at once, dmg ${dmg(e)}`}; });
+    /* ---------------- Hollow (F7, P17, H8) */
+    const maul=(its,secs,aim,setup)=>{ const p=host('hollow',its); p.x=480; p.y=330; const st=setup?setup(p):{}; const c0=cnt(); play(p,secs,aim); return Object.assign({p,c0},st); };
+    check('P17','Hollow + Gyro: a full spin hits behind him',()=>{ const a=maul(['gyro_ring'],1.5,'up',()=>({e:dummy(480,380)})); const b=maul([],1.5,'up',()=>({e:dummy(480,380)})); return {ok:dmg(a.e)>0&&dmg(b.e)===0, info:`behind: gyro ${dmg(a.e)}, plain ${dmg(b.e)}`}; });
+    check('H8','Hollow swings trigger Splitter / Arc Coil',()=>{ const a=maul(['splitter'],1.5,'up',()=>({e:dummy(480,290)})); const b=maul(['arc_coil'],1.5,'up',()=>({e:dummy(480,290),e2:dummy(600,290)})); return {ok:delta(a.c0,'pellets')>=2&&dmg(b.e2)>0, info:`pellets ${delta(a.c0,'pellets')}, arc ${dmg(b.e2)}`}; });
+    check('C9','Hollow body ignores Tri / Flak (soul only)',()=>{ const a=maul([],2,'up',()=>({e:dummy(480,290)})), b=maul(['tri_barrel','flak_choke'],2,'up',()=>({e:dummy(480,290)})); return {ok:Math.abs(dmg(a.e)-dmg(b.e))<1, info:`${dmg(a.e)} vs ${dmg(b.e)}`}; });
+    check('F7','Hollow + Lance: a laser slash reaches past the maul',()=>{ const a=maul(['plasma_lance'],1.5,'up',()=>({e:dummy(480,150)})); return {ok:dmg(a.e)>0, info:'dmg at 180u '+dmg(a.e)}; });
+    check('F7','Hollow + Orbital: a strike where the swing ends',()=>{ const a=maul(['orbital_uplink'],1.2,'up'); return {ok:delta(a.c0,'strikes')>=1, info:delta(a.c0,'strikes')+' strikes'}; });
+    check('F7','Hollow + Blade: the maul head flies as a blade',()=>{ const a=maul(['arc_blade'],1.2,'up'); return {ok:delta(a.c0,'blades')>=1, info:delta(a.c0,'blades')+' blades'}; });
+    check('F7','Hollow + Coil: hold for a ground slam',()=>{ const a=maul(['charge_coil'],2,(t)=>t<1.3?'up':null,()=>({e:dummy(560,330)})); return {ok:delta(a.c0,'slams')===1&&dmg(a.e)>0, info:`${delta(a.c0,'slams')} slam, dmg ${dmg(a.e)}`}; });
+    /* ---------------- Fuse (F9, B15, B16) */
+    check('F9','Fuse mortar drops bombs on the reticle',()=>{ const p=host('fuse',['orbital_uplink']); const e=dummy(480,210); const c0=cnt(); play(p,2.5,()=>{ ret(p,480,210); return 'up'; }); return {ok:delta(c0,'blasts')>=1&&dmg(e)>0, info:`${delta(c0,'blasts')} blasts, dmg ${dmg(e)}`}; });
+    check('F9','Fuse boomerang bomb: boom at the far point and on the catch',()=>{ const p=host('fuse',['arc_blade']); const c0=cnt(); play(p,0.05,'up'); play(p,3,null); return {ok:delta(c0,'blasts')===2, info:delta(c0,'blasts')+' blasts'}; });
+    check('F9','Fuse mega bomb: hold to charge one giant bomb',()=>{ const p=host('fuse',['charge_coil']); let r=0; play(p,3,(t)=>{ for(const s of G.room.shots) if(s.team==='player') r=Math.max(r,s.r); return t<1.6?'up':null; }); return {ok:r>15, info:'bomb radius '+Math.round(r)}; });
+    check('B15','Fuse + Rocket Pod: rounds fly straight and fast',()=>{ const p=host('fuse',['rocket_pod']); let zs=new Set(), sp=0; play(p,0.6,(t)=>{ for(const s of G.room.shots) if(s.team==='player'&&s.t>0.05){ zs.add(Math.round(s.z)); sp=Math.max(sp,Math.hypot(s.vx,s.vy)); } return 'up'; }); return {ok:zs.size<=2&&sp>300, info:`heights ${[...zs]}, speed ${Math.round(sp)}`}; });
+    check('B16','Fuse + Cluster: every round throws mini bombs',()=>{ const p=host('fuse',['cluster_charges']); const e=dummy(480,200); const c0=cnt(); play(p,2.5,'up'); return {ok:delta(c0,'blasts')>=5, info:delta(c0,'blasts')+' blasts'}; });
+    check('B16','Fuse + Sticky: a round grabs on and goes off a moment later',()=>{ const p=host('fuse',['sticky_charges']); const e=dummy(480,220); let first=null; const c0=cnt(); for(let i=0;i<180;i++){ I.aim=()=>'up'; GAME.simulate(1/60); if(first==null&&G.room.shots.some(s=>s.team==='player'&&s.dead===false&&s.hit&&s.hit.size)) first=i; } return {ok:delta(c0,'blasts')>=1&&dmg(e)>0, info:`${delta(c0,'blasts')} blasts, dmg ${dmg(e)}`}; });
+    /* ---------------- rifle: Gyro, split, bounce (C11, P18, P19, P21, H10, H13, X1, X2) */
+    const gyroShots=(its)=>{ const p=host('ranger',['gyro_ring'].concat(its)); I.aim=()=>'up'; GAME.simulate(1/60); I.aim=()=>null; GAME.simulate(0.2); return {p,shots:G.room.shots.filter(s=>s.team==='player'&&s.orb)}; };
+    check('C11','Gyro + Tri: copies spread evenly around the circle',()=>{ const {shots}=gyroShots(['tri_barrel']); const a=shots.map(s=>s.orb.a).sort((x,y)=>x-y); const gaps=[a[1]-a[0],a[2]-a[1]]; return {ok:shots.length===3&&gaps.every(g=>Math.abs(g-Math.PI*2/3)<0.05), info:'gaps '+gaps.map(r2)}; });
+    check('P18','Gyro + Seeker: orbiting shots break off toward close enemies',()=>{ const p=host('ranger',['gyro_ring','seeker']); dummy(480+120,330); const seen=new Set(); play(p,1.5,(t)=>{ for(const s of G.room.shots) if(s.gyro&&!s.orb) seen.add(s); return 'up'; }); const free=seen.size; return {ok:free>0, info:free+' shots broke off'}; });
+    check('P19','Gyro + Wave: the orbit radius pulses',()=>{ const {p,shots}=gyroShots(['wave_emitter']); const s=shots[0], rs=[]; for(let i=0;i<40;i++){ GAME.simulate(1/60); if(!s.dead) rs.push(Math.hypot(s.x-p.x,(s.y-p.y+2)/0.8)); } return {ok:Math.max(...rs)-Math.min(...rs)>15, info:'radius '+Math.round(Math.min(...rs))+'-'+Math.round(Math.max(...rs))}; });
+    check('P21','Gyro + Long Barrel: a bigger orbit',()=>{ const R=(its)=>{ const {p,shots}=gyroShots(its); GAME.simulate(0.6); const s=shots.find(s=>!s.dead); return Math.round(Math.hypot(s.x-p.x,(s.y-p.y+2)/0.8)); }; const a=R([]), b=R(['long_barrel']); return {ok:b>a+5, info:`${a} -> ${b}`}; });
+    check('H13','Gyro + Splitter: pellets fly outward (no more frozen pellets)',()=>{ const p=host('ranger',['gyro_ring','splitter']); dummy(480+58,330); const sp=[]; const os=GAME.shoot; GAME.shoot=(...x)=>{ const s=os(...x); if(s&&s.isSplit!==undefined) {} return s; }; play(p,1.2,'up'); GAME.shoot=os; const pel=G.room.shots.filter(s=>s.isSplit); const v=pel.map(s=>Math.hypot(s.vx,s.vy)); return {ok:pel.length>0&&v.every(x=>x>100), info:pel.length+' pellets, speeds '+v.slice(0,3).map(Math.round)}; });
+    check('H10','split pellets inherit paths and on-hit (not Splitter)',()=>{ const p=host('ranger',['splitter','seeker','toxin']); dummy(480,200); let f=null; play(p,1.2,(t)=>{ const s=G.room.shots.find(s=>s.isSplit); if(s&&!f) f=s.flags; return 'up'; }); return {ok:f&&f.homing&&f.poison&&!f.split, info:f?Object.keys(f).join(','):'no pellets'}; });
+    check('X1','Gyro + Rocket: rockets keep their look on the orbit, either order',()=>{ const t=(its)=>{ const {shots}=gyroShots(its); return shots.length&&shots.every(s=>s.isRocket&&s.gyro); }; return {ok:t(['rocket_pod'])&&(()=>{ const p=host('ranger',['rocket_pod','gyro_ring']); I.aim=()=>'up'; GAME.simulate(1/60); I.aim=()=>null; return G.room.shots.filter(s=>s.orb).every(s=>s.isRocket); })(), info:'rocket look kept'}; });
+    check('X2','Ricochet: up to 3 wall bounces',()=>{ const p=host('ranger',['ricochet','long_barrel','long_barrel']); p.x=860; p.y=300; I.aim=()=>'right'; GAME.simulate(1/60); I.aim=()=>null; const s=G.room.shots.find(x=>x.team==='player'); s.range=5000; s.life=20; let m=0; for(let i=0;i<600&&!s.dead;i++){ GAME.simulate(1/60); m=Math.max(m,s.bounced||0); } return {ok:m>=2, info:'bounces '+m}; });
+    /* ---------------- Overclock (S7, S8) */
+    check('S7','Overclock + Arc Blade never jams (heat per throw)',()=>{ const p=host('ranger',['arc_blade','overclock']); let jam=false; play(p,10,(t)=>{ if(p.heat&&p.heat.jam) jam=true; return 'up'; }); return {ok:!jam, info:'jammed: '+jam+', heat '+r2(p.heat.v)}; });
+    check('S7','Overclock rifle still jams after ~3 s of fire',()=>{ const p=host('ranger',['overclock']); let at=null; play(p,6,(t)=>{ if(at==null&&p.heat&&p.heat.jam) at=t; return 'up'; }); return {ok:at!=null&&at>2.5&&at<4, info:'jams at '+r2(at)}; });
+    check('S8','Overclock + Coil: charging alone builds no heat',()=>{ const p=host('ranger',['charge_coil','overclock']); play(p,3,'up'); return {ok:p.heat&&p.heat.v<0.05, info:'heat after 3 s of holding a charge '+r2(p.heat.v)}; });
+    /* ---------------- the toggle */
+    check('OFF','toggle off = the old game (weapons, offers, counts)',()=>{ X.set(false); const w=host('ranger',['plasma_lance','orbital_uplink']).weapon; const n=volley(['tri_barrel','quad_array']).n; const got=rollSet(host('ranger',['plasma_lance'])); const hyb=host('hybrid',[]).weapon; X.set(true); return {ok:w==='orbital'&&n===4&&got.has('piercer')&&hyb==='charge', info:`lance+orbital=${w}, tri+quad=${n}, piercer offered with lance=${got.has('piercer')}, hybrid=${hyb}`}; });
+    check('ON','toggle saves into ranger.save and recalcs live',()=>{ const p=host('ranger',['plasma_lance','orbital_uplink']); X.set(false); const a=p.weapon, s1=GAME.Save.get().smart; X.set(true); const b=p.weapon, s2=GAME.Save.get().smart; return {ok:a==='orbital'&&b==='sx_lanceorb'&&s1===false&&s2===true, info:`${a} -> ${b}, saved ${s1} -> ${s2}`}; });
+  }
+  if(!PART||PART==='sweep'){
+    // every weapon / fusion / character x every item: no errors, and the weapon still does damage
+    const HOSTS=[['ranger',[]],...W4.map(w=>['ranger',[w]])];
+    for(let i=0;i<4;i++) for(let j=i+1;j<4;j++) HOSTS.push(['ranger',[W4[i],W4[j]]]);
+    HOSTS.push(['hollow',[]],...W4.map(w=>['hollow',[w]]),['fuse',[]],['fuse',['orbital_uplink']],['fuse',['arc_blade']],['fuse',['charge_coil']],['hybrid',[]],['hybrid',['plasma_lance']],['hybrid',['orbital_uplink']],['hybrid',['arc_blade']],['wire',['orbital_uplink']],['broker',[]],['phantom',[]]);
+    const MODS=['tri_barrel','quad_array','flak_choke','seeker','ricochet','piercer','cryo','toxin','incendiary','arc_coil','splitter','wave_emitter','gyro_ring','rocket_pod','ring_projector','mega_slug','phase_rounds','overclock','long_barrel','cluster_charges','sticky_charges','mutagen'];
+    const zero=[], errors=[]; let runs=0;
+    for(const [sk,base] of HOSTS) for(const m of [null].concat(MODS)){
+      const e0=errs.length; let d=0;
+      try{
+        const p=host(sk,base.concat(m?[m]:[])); const es=[dummy(480,220),dummy(420,250),dummy(540,250),dummy(480,400),dummy(560,330)];
+        play(p,2.6,(t)=>{ if(p.wdata.sxr){ p.wdata.sxr.x=480; p.wdata.sxr.y=225; p.wdata.sxr.room=G.room; } const W=p.wdata.sxc; if(W&&W.full&&!(p.rules&&p.rules.beamMax)) return null; return t%1.3<1.1?(t<1.3?'up':'right'):null; });
+        if(m==='gyro_ring'&&sk==='hollow'&&!base.length) {}
+        d=es.reduce((s,e)=>s+dmg(e),0); runs++;
+      }catch(ex){ errors.push(`${sk}+${base.join('+')}+${m}: ${String(ex.stack||ex).slice(0,200)}`); }
+      if(errs.length>e0) errors.push(`${sk}+${base.join('+')}+${m}: ${errs.slice(e0).join(' | ').slice(0,200)}`);
+      if(d===0) zero.push(`${sk}+${base.join('+')}${m?'+'+m:''}`);
+    }
+    out.sweep={runs, errors:errors.slice(0,20), zeroDamage:zero};
+  }
+  }catch(e){ errs.push('FATAL '+String(e.stack||e).slice(0,400)); }
+  out.pass=out.checks.filter(c=>c.ok).length; out.fail=out.checks.filter(c=>!c.ok).length;
+  out.errs=errs.slice(0,10);
+  document.getElementById('out').textContent=JSON.stringify(out);
+}
+</script></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ranger">
+<meta name="theme-color" content="#060509">
+<title>PROJECT: RANGER</title>
+<style>
+  html,body{margin:0;height:100%;background:#060509;overflow:hidden}
+  body{display:grid;place-items:center}
+  canvas{display:block;image-rendering:auto;outline:none}
+  #load{position:fixed;inset:0;display:grid;place-items:center;color:#8f889b;font:13px ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div id="load">loading…</div>
+<canvas id="game" tabindex="0"></canvas>
+<script>
+(function(){
+  const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('failed to load', e.src); next(); }; document.head.appendChild(e); }; next(); };
+  const a = document.createElement('script'); a.src = 'src/manifest.js'; a.onload = () => {
+    const g = document.createElement('script'); g.src = 'src/game/manifest.js'; g.onload = () => {
+      load(ART_SCRIPTS.concat(GAME_SCRIPTS, ['game/touch.js']), 'src/', () => { // touch.js: phone / Duo layouts + touch controls
+        document.getElementById('load').remove();
+        const cv = document.getElementById('game'); cv.focus();
+        GAME.boot(cv);
+        const q = new URLSearchParams(location.search);
+        if (q.has('dev') && GAME.Save) { const sv = GAME.Save.get(); sv.dev = q.get('dev') !== '0'; GAME.Save.set(sv); }
+        if (q.get('wins') && GAME.Save) { const sv = GAME.Save.get(); sv.winsBy = {}; q.get('wins').split(',').forEach((kv) => { const [k, v] = kv.split(':'); sv.winsBy[k] = +v; }); GAME.Save.set(sv); }
+        if (q.get('sv') && GAME.Save) { const sv = GAME.Save.get(); q.get('sv').split(',').forEach((kv) => { const [k, v] = kv.split(':'); sv[k] = +v; }); GAME.Save.set(sv); }
+        if (q.get('pick') && GAME.Characters) { GAME.UI.skinIdx = Math.max(0, GAME.Characters.list.indexOf(q.get('pick'))); GAME.G.settings.skin = GAME.Characters.list[GAME.UI.skinIdx]; GAME.UI.pickT = +(q.get('pickT') || 9); }
+        if (q.get('screen') === 'crew') { GAME.G.mode = 'crew'; GAME.UI.scrT = 9; }
+        if (q.get('screen') === 'howto') { GAME.UI.howto = true; GAME.UI.howT = 9; }
+        if (q.has('scrT')) GAME.UI.scrT = +q.get('scrT');
+        if (q.has('mx')) { GAME.Input.mx = +q.get('mx'); GAME.Input.my = +q.get('my'); }
+        if (q.get('seed') || q.has('go')) GAME.Floor.newRun({ seed: +q.get('seed') || undefined, midBosses: q.get('mid') ? q.get('mid').split(',') : undefined });
+        if (q.get('jump')) { const r = [...GAME.G.run.floor.rooms.values()].find((x) => x.type === q.get('jump')); if (q.get('floor')) GAME.Floor.enterFloor(+q.get('floor')); const r2 = [...GAME.G.run.floor.rooms.values()].find((x) => x.type === q.get('jump')) || r; GAME.G.player.x = 480; GAME.G.player.y = 430; GAME.G.mode = 'play'; GAME.enterRoom(r2); if (GAME.G.mode === 'intro') { if (q.has('intro')) GAME.G.intro.t = +q.get('intro') || 1.6; else { GAME.G.mode = 'play'; GAME.G.intro = null; } } GAME.G.player.lockT = 0; }
+        if (q.get('nextto')) { if (q.get('floor') && !q.get('jump')) GAME.Floor.enterFloor(+q.get('floor')); const fl = GAME.G.run.floor, want = q.get('nextto'); const r = [...fl.rooms.values()].find((x) => x.type !== want && Object.values(x.doors).some((d) => d && d.to && d.to.type === want && (q.get('locked') ? d.locked : true))); if (r) { r.cleared = true; GAME.G.mode = 'play'; GAME.enterRoom(r); GAME.G.mode = 'play'; GAME.G.player.lockT = 0; const sd = Object.keys(r.doors).find((k) => r.doors[k] && r.doors[k].to && r.doors[k].to.type === want); const dp = GAME.DOOR_POS[sd]; GAME.G.player.x = dp.x + (sd === 'left' ? 120 : sd === 'right' ? -120 : 0); GAME.G.player.y = dp.y + (sd === 'top' ? 130 : sd === 'bottom' ? -110 : 40); } }
+        if (q.get('items')) q.get('items').split(',').forEach((id) => { GAME.Player.give(id); GAME.G.player.lockT = 0; });
+        if (q.has('bot')) { const I = GAME.Input, G = GAME.G; I.move = () => { const t = G.t; return [Math.cos(t * 0.8) * 0.9, Math.sin(t * 1.1) * 0.6]; }; I.aim = () => { const p = G.player, e = GAME.nearestEnemy(p.x, p.y); if (!e) return q.get('aim') || null; const dx = e.x - p.x, dy = e.y - p.y; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; }; if (q.has('god')) GAME.G.player.hp = GAME.G.player.maxHp = 12; }
+        if (q.get('act')) { const n = +q.get('act'); for (let i = 0; i < n; i++) { GAME.G.player.lockT = 0; if (GAME.G.player.active) GAME.G.player.active.charge = GAME.G.player.active.max; GAME.Input.pressed.add(' '); GAME.simulate(0.6); } }
+        if (q.has('fire')) { const I = GAME.Input; I.move = () => [0, 0]; I.aim = () => q.get('fire') || 'right'; GAME.G.player.lockT = 0; }
+        if (q.get('sim')) GAME.simulate(+q.get('sim'));
+        if (q.get('end')) { if (q.get('ul')) GAME.G.run.unlocked = q.get('ul').split(','); if (q.get('end') === 'win') GAME.UI.showVictory(); else { GAME.G.run.deathBy = 'a spitter'; GAME.UI.showDeath(); } GAME.UI.t = 3; }
+        window.G = GAME.G;
+        if (q.has('hit')) GAME.G.debugHit = true;
+        if (q.has('capture')) { const k = +q.get('capture') || 2; const cv2 = document.createElement('canvas'); cv2.width = 960 * k; cv2.height = 576 * k; for (let i = 0; i < +(q.get('warm') || 0); i++) GAME.renderTo(cv2, k); GAME.renderTo(cv2, k); let outc = cv2; if (q.get('crop')) { const [x, y, w, h] = q.get('crop').split(',').map(Number); outc = document.createElement('canvas'); outc.width = w * k; outc.height = h * k; outc.getContext('2d').drawImage(cv2, x * k, y * k, w * k, h * k, 0, 0, w * k, h * k); } const pre = document.createElement('pre'); pre.id = 'cap'; pre.textContent = outc.toDataURL('image/png'); document.body.appendChild(pre); }
+      });
+    }; document.head.appendChild(g);
+  }; document.head.appendChild(a);
+})();
+</script>
+</body>
+</html>

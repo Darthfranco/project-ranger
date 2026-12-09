@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Crew regression: every playable character starts, moves, fires and obeys its rules. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, errs=[], out={}; console.error=(...x)=>{errs.push(x.map(String).join(' ').slice(0,200));}; window.onerror=(m)=>errs.push('onerror '+m);
+  const I=GAME.Input;
+  for(const id of GAME.Characters.list){
+    const r={};
+    try{
+      GAME.Floor.newRun({seed:4242, skin:id}); const p=G.player;
+      r.start={hp:p.hp,max:p.maxHp,cr:p.credits,keys:p.keys,gr:p.grenades,items:p.items.slice(),active:p.active&&p.active.id,weapon:p.weapon,fly:p.flying,flags:[...p.flags],stats:Object.fromEntries(Object.entries(p.stats).map(([k,v])=>[k,+(+v).toFixed(2)]))};
+      const room=[...G.run.floor.rooms.values()].find(x=>x.type==='normal'); G.mode='play'; GAME.enterRoom(room); G.mode='play'; p.lockT=0;
+      let fired=0, maxBeam=0; const s0=GAME.shoot; GAME.shoot=(...x)=>{const s=s0(...x); if(s&&s.team==='player'){fired++; if(!r.firstShot) r.firstShot={dx:Math.round(s.x-p.x),dy:Math.round(s.y-p.y),z:Math.round(s.z),drone:!!p.drone};} return s;};
+      I.move=()=>[Math.cos(G.t*0.8)*0.6,Math.sin(G.t*1.1)*0.4];
+      let t0=0; I.aim=()=>{ t0+=1; return (t0%90)<70?'right':null; };
+      const inv=()=>{p.inv=0.2;}; 
+      for(let k=0;k<30;k++){ p.hp=Math.max(p.hp,0); GAME.simulate(0.1); const W=p.wdata.charge; if(W&&W.beam&&W.beam.segs) for(const sg of W.beam.segs) maxBeam=Math.max(maxBeam,Math.hypot(sg.x2-sg.x1,sg.y2-sg.y1)); const W2=p.wdata.sxc; if(W2&&W2.beam&&W2.beam.beams) for(const b of W2.beam.beams){ const a=b.pts[0], z=b.pts[b.pts.length-1]; maxBeam=Math.max(maxBeam,Math.hypot(z.x-a.x,z.y-a.y)); } }
+      GAME.shoot=s0;
+      r.fired=fired; if(maxBeam) r.beamLen=Math.round(maxBeam); r.anim=p.anim; r.dead=p.dead;
+      // rules
+      if(p.rules.coins){ p.hp=1; const pk=GAME.spawnPickup('credit_5',p.x,p.y,{noBounce:true}); const c0=p.credits; GAME.Pickups.defs.credit_5.collect(pk,p); r.coinHeal={hp:p.hp,credits:p.credits-c0}; r.heartDrop=GAME.spawnPickup('health',p.x+40,p.y,{noBounce:true}).type; }
+      if(p.rules.noHearts){ r.heartTake=GAME.Pickups.defs.health.collect({},p); const blocked=GAME.damagePlayer(1,{name:'test'}); r.aegisBlocked=!blocked&&!p.dead; p.inv=0; GAME.damagePlayer(1,{name:'test'}); r.diesSecondHit=p.dead; }
+      if(p.rules.drone) r.droneNear=!!p.drone && Math.round(Math.hypot(p.drone.x-p.x,p.drone.y-p.y));
+      if(id==='ranger'){ // Reroll Matrix: reroll a free pedestal, then walk up and take the new item
+        GAME.Floor.newRun({seed:4242, skin:id}); const q=G.player; const tr=[...G.run.floor.rooms.values()].find(x=>x.type==='treasure'); G.mode='play'; GAME.enterRoom(tr); G.mode='play'; q.lockT=0;
+        const ped=G.room.props.find(x=>x.kind==='pedestal'); q.x=ped.x; q.y=ped.y+70; I.move=()=>[0,0]; I.aim=()=>null; GAME.simulate(0.2);
+        const was=ped.item; I.pressed.add(' '); GAME.simulate(1/60); const now=ped.item; I.move=()=>[0,-1]; GAME.simulate(1.5); I.move=()=>[0,0];
+        r.reroll={was, now, price:ped.price, taken:q.items.includes(now)};
+      }
+      if(id==='bulwark'){ p.hp=2; p.active.charge=p.active.max; GAME.Items.defs.field_medkit.active.use(p,G); r.medkit=p.hp; }
+      if(id==='proto'){ GAME.Floor.newRun({seed:99, skin:id}); const q=G.player; r.proto2={hp:q.hp,items:q.items.slice(),active:q.active&&q.active.id,dmg:+q.stats.damage.toFixed(2)}; }
+    }catch(e){ r.error=String(e&&e.stack||e).slice(0,300); }
+    out[id]=r;
+  }
+  document.getElementById('out').textContent=JSON.stringify({out,errs:errs.slice(0,8)});
+}
+</script></body></html>

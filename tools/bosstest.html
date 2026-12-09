@@ -1,0 +1,93 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Boss-entry safety: final-floor layouts never put the Brood Queen's door behind her; entering any boss
+   room from any side never starts the player inside a boss; the Hive Heart never surfaces onto the player.
+   ?off=1 turns the entry/heart safety check off, to show what it prevents. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, log=[], errs=[]; console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  I.move=()=>[0,0]; I.aim=()=>null;
+  if(location.search.includes('off=1')) GAME.unstickPlayers=()=>0;
+  const SIDES=['top','bottom','left','right'];
+  try{
+    // 1) final-floor layouts: where is the boss room's door?
+    const sides={top:0,bottom:0,left:0,right:0};
+    for(let seed=1;seed<=300;seed++){
+      GAME.Floor.newRun({seed,skin:'ranger'}); GAME.Floor.enterFloor(4);
+      const b=[...G.run.floor.rooms.values()].find(r=>r.type==='boss');
+      SIDES.forEach(s=>{ if(b.doors[s]&&!b.doors[s].hidden) sides[s]++; });
+    }
+    log.push('floor-4 boss door sides over 300 seeds: '+JSON.stringify(sides));
+    // 2) every boss, entered through every wall (even ones the map never makes): no hit while standing still
+    const bosses=['gorger','hive_matriarch','segmentor','overseer','warden','brood_queen'];
+    const fails=[];
+    for(const type of bosses) for(const side of SIDES) for(const skin of ['ranger','twins']){
+      GAME.Floor.newRun({seed:5,skin}); GAME.Floor.enterFloor(4);
+      const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss');
+      r.visited=false; r.cleared=false; r.enemies=[]; r.spawns=[]; r.onFirstEnter=(rr)=>GAME.spawnBoss(type,rr);
+      const p=G.player; p.hp=p.maxHp=12; if(p.twin){p.twin.hp=p.twin.maxHp=12;}
+      G.mode='play'; GAME.enterRoom(r, GAME.OPP[side]); // came in through this room's <side> wall
+      const at=GAME.players().map(q=>[Math.round(q.x),Math.round(q.y)]);
+      // skip the intro card, then stand still for a moment
+      if(G.mode==='intro'){ G.mode='play'; G.intro=null; }
+      GAME.players().forEach(q=>{q.lockT=0;q.inv=0;});
+      const hp0=GAME.players().map(q=>q.hp);
+      GAME.simulate(0.25);
+      const lost=GAME.players().map((q,i)=>hp0[i]-q.hp);
+      if(lost.some(x=>x>0)) fails.push(`${type}/${side}/${skin} lost ${lost} at ${JSON.stringify(at)}`);
+    }
+    log.push('boss x side x (solo, twins) entries with an instant hit: '+(fails.length?fails.join(' | '):'none (48 checked)'));
+    // 3) the Hive Heart surfaces at (480,330): stand right there when the Queen dies
+    for(const skin of ['ranger','twins']){
+      GAME.Floor.newRun({seed:5,skin}); GAME.Floor.enterFloor(4);
+      const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss');
+      G.mode='play'; GAME.enterRoom(r, 'bottom'); if(G.mode==='intro'){G.mode='play';G.intro=null;}
+      const p=G.player; p.hp=p.maxHp=12; if(p.twin){p.twin.hp=p.twin.maxHp=12;}
+      const q=G.room.enemies.find(e=>e.type==='brood_queen'); GAME.killEnemy(q);
+      // freeze the claws/minions out of the picture and park the players on the heart's spot
+      GAME.simulate(0.05);
+      const hp0=GAME.players().map(x=>x.hp);
+      let minD=9e9, hit=false;
+      for(let k=0;k<200;k++){ GAME.players().forEach((x,i)=>{ if(G.t<(G.room.enemies.find(e=>e.type==='hive_heart')||{data:{}}).data.emergeAt){ x.x=480+(i?20:0); x.y=330; } x.inv=0; }); G.room.shots=[]; GAME.simulate(1/60);
+        const h=G.room.enemies.find(e=>e.type==='hive_heart'); if(h&&!h.hidden) GAME.players().forEach(x=>{minD=Math.min(minD,Math.hypot(x.x-h.x,x.y-h.y));}); }
+      const lost=GAME.players().map((x,i)=>hp0[i]-x.hp);
+      log.push(`heart rises under ${skin}: hp lost ${lost}, closest after rise ${Math.round(minD)} (heart r 62)`);
+    }
+    // 4) beating the last boss leaves no reward, only the exit portal; floor 3's boss still pays out
+    for(const fl of [3,4]){
+      GAME.Floor.newRun({seed:5,skin:'ranger'}); GAME.Floor.enterFloor(fl);
+      const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss');
+      G.mode='play'; GAME.enterRoom(r,'bottom'); if(G.mode==='intro'){G.mode='play';G.intro=null;}
+      G.player.hp=G.player.maxHp=99; G.player.inv=99;
+      for(let k=0;k<12 && G.room.enemies.some(e=>!e.dead&&!e.ignoreClear);k++){ G.room.enemies.forEach(e=>{ if(!e.dead&&!e.isPart){ e.hidden=false; e.invuln=false; GAME.killEnemy(e);} }); GAME.simulate(3); }
+      GAME.simulate(2.2);
+      const peds=G.room.props.filter(pr=>pr.kind==='pedestal'&&pr.item).length, pk=G.room.pickups.map(pk=>pk.type).join(',')||'none', exit=G.room.props.some(pr=>pr.kind==='exit');
+      log.push(`floor ${fl} boss beaten: cleared=${G.room.cleared} pickups=${pk} itemPedestals=${peds} exit=${exit}`);
+    }
+    // 5) floors 2 + 3 never share a boss; the pair rotates run to run; the floor-3 one is ELITE
+    { localStorage.clear(); const seen=[], same=[];
+      for(let run=0;run<9;run++){
+        GAME.Floor.newRun({seed:100+run,skin:'ranger'});
+        const b=[2,3].map(fl=>{ GAME.Floor.enterFloor(fl); return [...G.run.floor.rooms.values()].find(r=>r.type==='boss').bossType; });
+        seen.push(b.join('>')); if(b[0]===b[1]) same.push(run);
+      }
+      log.push(`mid-bosses over 9 runs (floor2>floor3): ${seen.join(' | ')}; same boss twice in one run: ${same.length?same.join(','):'never'}`);
+      const rows=[];
+      for(const type of ['segmentor','overseer','warden']) for(const fl of [2,3]){
+        GAME.Floor.newRun({seed:7,skin:'ranger'}); GAME.Floor.enterFloor(fl);
+        const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss'); r.visited=false; r.cleared=false; r.enemies=[]; r.spawns=[]; r.onFirstEnter=(rr)=>GAME.spawnBoss(type,rr);
+        G.mode='play'; GAME.enterRoom(r,'bottom'); const ib=G.intro&&G.intro.boss; if(G.mode==='intro'){G.mode='play';G.intro=null;}
+        const grp=GAME.bossHP(G.room)[0]; const hd=G.room.enemies.find(e=>e.type===type);
+        rows.push(`${type} f${fl}: ${grp.name} hp=${grp.max} elite=${!!hd.elite} spd=${hd.data.spd||1}`);
+      }
+      log.push('boss by floor: '+rows.join(' | '));
+      // the elite fight still renders (aura, bar, intro card) with no errors
+      GAME.Floor.newRun({seed:7,skin:'ranger',midBosses:['segmentor','overseer']}); GAME.Floor.enterFloor(3);
+      const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss'); G.mode='play'; GAME.enterRoom(r,'bottom');
+      const cv=document.createElement('canvas'); cv.width=960; cv.height=576; GAME.renderTo(cv,1); G.intro.t=1.5; GAME.renderTo(cv,1); G.mode='play'; G.intro=null; GAME.simulate(2); GAME.renderTo(cv,1);
+      log.push('elite overseer room renders; enraged at 55%: '+(()=>{ const e=G.room.enemies.find(x=>x.type==='overseer'); e.hp=e.maxHp*0.5; GAME.simulate(0.1); return e.data.enraged+' spd='+e.data.spd; })()); }
+  }catch(e){ errs.push(String(e.stack||e).slice(0,400)); }
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)});
+}
+</script></body></html>

@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Full-run regression: every room of every floor, all bosses, exits, victory. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, errs=[], log=[]; const oe=console.error; console.error=(...x)=>{errs.push(x.map(String).join(' ').slice(0,200));};
+  window.onerror=(m)=>errs.push('onerror '+m);
+  const Q=new URLSearchParams(location.search); const seed=+(Q.get('seed')||777);
+  GAME.Floor.newRun({seed, skin: Q.get('skin')||'ranger'});
+  const I=GAME.Input; I.move=()=>[Math.cos(G.t*0.8)*0.9,Math.sin(G.t*1.1)*0.6]; I.aim=()=>{const p=G.player,e=GAME.nearestEnemy(p.x,p.y); if(!e) return null; const dx=e.x-p.x,dy=e.y-p.y; return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');};
+  const heal=()=>{G.player.hp=G.player.maxHp=12; G.player.dead=false; const tw=G.player.twin; if(tw){ tw.hp=tw.maxHp=12; tw.dead=false; if(G.player.lockT>5) G.player.lockT=0; }};
+  const killAll=(room)=>{ for(let k=0;k<40;k++){ room.enemies.filter(e=>!e.dead&&!e.hidden&&e.type!=='fx_timer').forEach(e=>{e.invuln=false;e.intangible=false;GAME.killEnemy(e);}); heal(); GAME.simulate(0.5); if(room.cleared) return k; } return -1; };
+  let botKills=0;
+  for(let n=1;n<=4;n++){
+    if(n>1) GAME.Floor.enterFloor(n); heal();
+    const rooms=[...G.run.floor.rooms.values()]; let ok=0,tot=0;
+    for(const r of rooms){ if(r.type==='boss') continue; G.mode='play'; GAME.enterRoom(r); tot++; const k0=G.run.kills; heal(); GAME.simulate(4); botKills+=G.run.kills-k0; killAll(r); if(r.cleared) ok++; else log.push(`F${n} ${r.type} stuck: ${r.enemies.filter(e=>!e.dead).map(e=>e.type)}`); }
+    const boss=rooms.find(r=>r.type==='boss'); G.mode='play'; GAME.enterRoom(boss); G.mode='play'; G.intro=null; heal(); GAME.simulate(5); const hp=GAME.bossHP(boss).map(h=>Math.round(100*h.hp/h.max)+'%');
+    killAll(boss); GAME.simulate(2.2); const exit=boss.props.find(p=>p.kind==='exit');
+    log.push(`F${n}: ${ok}/${tot} rooms, boss after 5s bot fire=${hp}, cleared=${boss.cleared}, exit=${!!exit}`);
+    if(n===4&&exit){ G.player.x=exit.x; G.player.y=exit.y; G.player.lockT=0; I.move=()=>[0,0]; GAME.simulate(1.4); log.push('end mode='+G.mode); }
+  }
+  log.push('bot kills while roaming: '+botKills+' / total kills '+G.run.kills);
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,8)});
+}
+</script></body></html>

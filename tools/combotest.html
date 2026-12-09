@@ -1,0 +1,109 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Weapon combo audit. Fires every weapon (and the characters with their own weapon) with every
+   shot/stat item at stationary dummies and reports damage vs the weapon alone
+   (1.00 = the item did nothing, below 1 = it made you weaker). Also checks weapon priority,
+   multishot pickup order, pierce + explosions, Gyro Ring overrides and some 3-item stacks.
+   ?secs=5 (fight length; use 30 for fire-rate/heat items) · ?hosts=gun,plasma_lance,... (subset)
+   ?part=matrix|combos|oc (one section) · ?smart=0 measures the game without SMART COMBOS. Prints JSON. See COMBO_AUDIT.md for what the numbers mean. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, P=GAME.Player, out={}, errs=[];
+  console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  const Q=new URLSearchParams(location.search), SECS=+(Q.get('secs')||5), ONLY=Q.get('hosts'), PART=Q.get('part');
+  const r2=(x)=>+x.toFixed(2);
+  // a fresh run as <skin> in an empty, rock-free room, holding <items> (picked up in that order)
+  function host(skin, items){
+    GAME.Floor.newRun({seed:3,skin}); G.mode='play';
+    const room=GAME.makeRoom({id:'combo'+Math.random(),theme:'hangar',seed:3}); GAME.enterRoom(room); G.mode='play';
+    G.room.enemies=[]; G.room.shots=[]; G.room.bombs=[];
+    for (let ty=0;ty<GAME.ROWS;ty++) for (let tx=0;tx<GAME.COLS;tx++) { const c=G.room.grid[ty]&&G.room.grid[ty][tx]; if(c) c.broken=true; }
+    const p=G.player; p.x=480; p.y=300; p.vx=p.vy=0; p.lockT=0; p.inv=999; p.hp=p.maxHp=12;
+    for (const id of items) P.give(id,{silent:true}); P.recalc(); p.lockT=0;
+    return p;
+  }
+  function dummy(x,y){ const e=GAME.spawnEnemy('shambler',x,y,{active:true,noPoof:true}); e.def={...e.def,update:(e)=>{e.vx=0;e.vy=0;e.x=x;e.y=y;}}; e.hp=e.maxHp=1e6; e.contact=0; return e; }
+  // target layouts, all to the right (melee hosts pull them in close)
+  const LAYOUT={
+    single:(k)=>[[480+200*k,300]],                 // one target dead ahead
+    off:(k)=>[[480+160*k,300-110*k]],              // one target 34 degrees off the aim line
+    close:(k)=>[[480+56,300]],                     // one target hugging you (Gyro Ring orbit)
+    pack:(k)=>[[480+160*k,300],[480+220*k,300],[480+280*k,300],[480+190*k,300-60*k],[480+190*k,300+60*k]],
+  };
+  const SCENS=Object.keys(LAYOUT);
+  // hold fire to the right for <secs>; a good player taps Charge Coil at full and steers Orbital onto the target
+  function sim(skin, items, scen, secs=SECS){
+    const p=host(skin, items);
+    const k=p.weapon==='maul'?0.33:1;
+    const es=LAYOUT[scen](k).map(([x,y])=>dummy(x,y));
+    for(let i=0,n=Math.round(secs*60);i<n;i++){
+      p.inv=999;
+      let aim='right';
+      { const W=p.wdata.charge||p.wdata.sxc; if(W&&W.full&&!(p.rules&&p.rules.beamMax)) aim=null; } // tap-release at full charge (old or smart weapons)
+      for(const k of ['orbital','sxr']){ const W=p.wdata[k]; if(W){ W.room=G.room; W.x=es[0].x; W.y=es[0].y; } } // perfect steering
+      I.aim=()=>aim; I.move=()=>[0,0];
+      GAME.simulate(1/60);
+    }
+    I.aim=()=>null; GAME.simulate(1.2);
+    return {dmg:Math.round(es.reduce((s,e)=>s+(1e6-e.hp),0)), weapon:p.weapon, rate:r2(p.stats.rate)};
+  }
+  const ratio=(skin,base,add,scen,secs)=>{ const a=sim(skin,base,scen,secs).dmg, b=sim(skin,base.concat(add),scen,secs).dmg; return a>0?r2(b/a):(b>0?'+'+b:0); };
+  try{
+    if(!PART||PART==='matrix'){
+      const HOSTS={
+        gun:['ranger',[]], plasma_lance:['ranger',['plasma_lance']], charge_coil:['ranger',['charge_coil']],
+        orbital_uplink:['ranger',['orbital_uplink']], arc_blade:['ranger',['arc_blade']],
+        hollow_maul:['hollow',[]], fuse_launcher:['fuse',[]], hybrid_beam:['hybrid',[]], broker_tri:['broker',[]],
+      };
+      const MODS=['tri_barrel','quad_array','flak_choke','seeker','ricochet','piercer','splitter','arc_coil','wave_emitter','phase_rounds','rocket_pod','gyro_ring','ring_projector','mega_slug','cryo','toxin','incendiary','overclock','long_barrel','hollow_point'];
+      const res={};
+      for(const h in HOSTS){ if(ONLY&&!ONLY.split(',').includes(h)) continue;
+        const [skin,base]=HOSTS[h]; const b={}; for(const sc of SCENS) b[sc]=sim(skin,base,sc).dmg;
+        res[h]={_base:b};
+        for(const m of MODS){ const r={}; for(const sc of SCENS){ const x=sim(skin,base.concat([m]),sc).dmg; r[sc]=b[sc]>0?r2(x/b[sc]):(x>0?'+'+x:0); } res[h][m]=r; }
+      }
+      out.matrix=res;
+    }
+    if(!PART||PART==='combos'){
+      // how many rounds one volley fires, by pickup order
+      const volleyOf=(items,skin='ranger')=>{ const p=host(skin,items); dummy(700,300); I.aim=()=>'right'; let n=0; const ov=P.fireVolley; P.fireVolley=(pp,aim,o)=>{ const r=ov(pp,aim,o); n=r.length; return r; }; GAME.simulate(1/60); P.fireVolley=ov; I.aim=()=>null; return `${n} rounds @ rate ${r2(p.stats.rate)}`; };
+      out.multishotOrder={};
+      for(const [label,items,skin] of [['tri',['tri_barrel']],['quad',['quad_array']],['flak',['flak_choke']],['tri then quad',['tri_barrel','quad_array']],['quad then tri',['quad_array','tri_barrel']],
+        ['flak then tri',['flak_choke','tri_barrel']],['tri then flak',['tri_barrel','flak_choke']],['flak then quad',['flak_choke','quad_array']],['quad then flak',['quad_array','flak_choke']],
+        ['flak then tri then quad',['flak_choke','tri_barrel','quad_array']],['tri then quad then flak',['tri_barrel','quad_array','flak_choke']],
+        ['broker',[],'broker'],['broker + tri',['tri_barrel'],'broker'],['broker + quad',['quad_array'],'broker']]) out.multishotOrder[label]=volleyOf(items,skin);
+      // which weapon you end up with
+      const W=['plasma_lance','charge_coil','orbital_uplink','arc_blade'], wins={};
+      for(const x of W) for(const y of W) if(x<y) wins[x+' + '+y]=host('ranger',[x,y]).weapon;
+      for(const sk of ['hollow','fuse','hybrid','wire']) for(const x of W) wins[sk+' + '+x]=host(sk,[x]).weapon;
+      out.weaponWinner=wins;
+      // where explosions land vs a target at x=680 (wall is ~900)
+      const blastX=(skin,items)=>{ host(skin,items); dummy(680,300); I.aim=()=>'right'; const xs=[]; const oe=GAME.explode; GAME.explode=(x,y,o)=>{ xs.push(Math.round(x)); return oe(x,y,o); }; GAME.simulate(3); I.aim=()=>null; GAME.simulate(1.5); GAME.explode=oe; return xs.slice(0,3); };
+      out.blastX={ 'rocket_pod':blastX('ranger',['rocket_pod']), 'rocket_pod + piercer':blastX('ranger',['rocket_pod','piercer']), 'rocket_pod + ring_projector':blastX('ranger',['rocket_pod','ring_projector']),
+        'fuse':blastX('fuse',[]), 'fuse + piercer':blastX('fuse',['piercer']), 'fuse + ring_projector':blastX('fuse',['ring_projector']) };
+      // Gyro Ring: split pellets' launch speed; seeker/wave on orbiting shots vs an off-line target
+      { host('ranger',['gyro_ring','splitter']); dummy(480+56,300); I.aim=()=>'right'; const sp=[]; const os=GAME.shoot; GAME.shoot=(...x)=>{ if(x[4]&&x[4].range===160) sp.push(r2(x[3])); return os(...x); }; GAME.simulate(2); GAME.shoot=os; I.aim=()=>null; out.gyroSplitPelletSpeed=sp.slice(0,4); }
+      out.gyro={ 'seeker alone: dmg to off-line target':sim('ranger',['seeker'],'off').dmg, 'gyro + seeker: dmg to off-line target':sim('ranger',['gyro_ring','seeker'],'off').dmg, 'gyro + wave vs gyro (close)':ratio('ranger',['gyro_ring'],['wave_emitter'],'close') };
+      // 3-item stacks vs the first item alone
+      const THREE=[
+        ['orbital_uplink','flak_choke','tri_barrel'], ['orbital_uplink','flak_choke','rocket_pod'], ['orbital_uplink','ring_projector','quad_array'],
+        ['plasma_lance','flak_choke','ring_projector'], ['plasma_lance','flak_choke','tri_barrel'], ['plasma_lance','rocket_pod','quad_array'],
+        ['charge_coil','flak_choke','ring_projector'], ['arc_blade','overclock','long_barrel'],
+      ];
+      out.threeItem={}; for(const c of THREE) out.threeItem[c.join(' + ')]={single:ratio('ranger',[c[0]],c.slice(1),'single'), pack:ratio('ranger',[c[0]],c.slice(1),'pack')};
+      out.threeItem['hollow + flak_choke + ring_projector']={single:ratio('hollow',[],['flak_choke','ring_projector'],'single')};
+      out.threeItem['hybrid + overclock + flak_choke (30s)']={single:ratio('hybrid',[],['overclock','flak_choke'],'single',30)};
+      out.threeItem['broker + tri_barrel + flak_choke']={pack:ratio('broker',[],['tri_barrel','flak_choke'],'pack')};
+    }
+    if(PART==='oc'){
+      // fire-rate/heat items need a long fight: Overclock's lockout only shows up after ~3 s
+      const oc={}; for(const [h,skin,items] of [['gun','ranger',[]],['plasma_lance','ranger',['plasma_lance']],['charge_coil','ranger',['charge_coil']],['orbital_uplink','ranger',['orbital_uplink']],['arc_blade','ranger',['arc_blade']],['hollow_maul','hollow',[]],['hybrid_beam','hybrid',[]],['fuse_launcher','fuse',[]]])
+        oc[h]=ratio(skin,items,['overclock'],'single',30);
+      out.overclock30s=oc;
+    }
+  }catch(e){ errs.push(String(e.stack||e).slice(0,400)); }
+  out.errs=errs.slice(0,8);
+  document.getElementById('out').textContent=JSON.stringify(out);
+}
+</script></body></html>

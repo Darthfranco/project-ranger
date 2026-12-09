@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Project Ranger · Proposals</title>
+<!-- Showcase for the proposed content (NOT in the game): 3 maps, 4 bosses (one a reimagined final boss), 5 enemies.
+     Every card animates the real in-engine art; PLAY opens a test arena (arena.html). -->
+<style>
+  :root{--bg:#121016;--panel:#1c1922;--panel2:#24202b;--line:#332e3b;--ink:#efe3c8;--dim:#9a90a6;--gold:#f4a922;--mag:#ff3e9b;--acid:#b5f03a}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-rounded,system-ui,-apple-system,sans-serif}
+  header{padding:28px 32px 10px;max-width:1280px;margin:0 auto}
+  h1{font-size:30px;margin:0 0 4px;letter-spacing:.5px}
+  h1 small{font-size:15px;color:var(--dim);font-weight:600;margin-left:8px}
+  .lede{color:var(--dim);max-width:820px;margin:0}
+  .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0 4px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .bar label{display:flex;gap:6px;align-items:center;color:var(--dim);font-weight:600}
+  .bar select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit}
+  .bar .sp{flex:1}
+  button.play{background:var(--gold);color:#2a1a04;border:0;border-radius:9px;padding:8px 16px;font:800 13px ui-rounded,system-ui;letter-spacing:.6px;cursor:pointer;box-shadow:0 2px 0 #7a4608}
+  button.play:hover{filter:brightness(1.08)}
+  button.play.big{padding:11px 22px;font-size:14px}
+  main{max-width:1280px;margin:0 auto;padding:0 32px 60px}
+  h2{font-size:13px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+  h2::after{content:'';flex:1;height:1px;background:var(--line)}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .stage{background:#1a1720;position:relative;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+  .stage canvas{display:block;max-width:100%}
+  .chips{position:absolute;left:8px;bottom:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px}
+  .chip{font:600 10.5px ui-monospace,Menlo,monospace;color:var(--dim);background:rgba(20,18,24,.82);border:1px solid var(--line);border-radius:6px;padding:2px 6px;cursor:pointer;user-select:none}
+  .chip.on{color:#2a1a04;background:var(--gold);border-color:var(--gold)}
+  .chip.held{outline:1px solid var(--ink)}
+  .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .title{display:flex;align-items:baseline;gap:10px}
+  .title b{font-size:19px}
+  .title i{font-style:normal;color:var(--dim);font-weight:600;font-size:12.5px}
+  .title .hp{margin-left:auto;font:700 11px ui-monospace,Menlo,monospace;color:var(--dim);white-space:nowrap}
+  .insp{font-size:12.5px;color:#c9bfa8;background:var(--panel2);border-radius:8px;padding:7px 10px}
+  .insp b{color:var(--gold);font-weight:700}
+  ul{margin:0;padding-left:18px}
+  li{margin:2px 0}
+  li b{color:#ffd9ea}
+  .counter{font-size:13px;color:#d7f0b0}
+  .counter b{color:var(--acid)}
+  .foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:6px}
+  .foot .note{color:var(--dim);font-size:12px}
+  .keys{color:var(--dim);font-size:12.5px;margin:8px 0 0}
+  .keys kbd{font:700 11px ui-monospace,Menlo,monospace;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--ink)}
+  /* arena overlay */
+  #ov{position:fixed;inset:0;background:rgba(6,5,9,.88);display:none;place-items:center;z-index:9}
+  #ov.on{display:grid}
+  #ov .frame{position:relative;width:min(96vw,calc((100vh - 70px) * 1.6667));aspect-ratio:960/576}
+  #ov iframe{width:100%;height:100%;border:0;border-radius:10px;background:#060509}
+  #ov .top{position:absolute;left:0;right:0;top:-38px;display:flex;align-items:center;gap:10px}
+  #ov .top b{font-size:15px}
+  #ov .top span{color:var(--dim);font-size:12.5px}
+  #ov .x{margin-left:auto;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font:700 12px ui-rounded,system-ui;cursor:pointer}
+  #ov a{color:var(--dim);font-size:12px}
+</style></head><body>
+<header>
+  <h1>New content proposals <small>3 maps · 4 bosses · 5 enemies</small></h1>
+  <p class="lede">Concepts in the house style, built on the real engine but <b>not added to the game</b>. Every preview below is the actual in-game art animating; hit <b>PLAY</b> to fight it in a test arena.</p>
+  <div class="bar">
+    <label>Play as <select id="char"></select></label>
+    <label><input type="checkbox" id="god"> God mode</label>
+    <label><input type="checkbox" id="elite"> Elite enemies</label>
+    <label>Enemy stages on <select id="map"><option value="">their own map</option><option value="foundry">Slag Foundry</option><option value="cryo">Cryo Vault</option><option value="overgrowth">Spore Garden</option></select></label>
+    <span class="sp"></span>
+    <button class="play big" data-stage="gauntlet">PLAY THE GAUNTLET ▸</button>
+  </div>
+  <p class="keys"><kbd>WASD</kbd> move · <kbd>↑↓←→</kbd> shoot · <kbd>E</kbd> grenade · <kbd>Space</kbd> active item · in the arena: <kbd>R</kbd> restart · <kbd>N</kbd>/<kbd>B</kbd> next/back stage · <kbd>P</kbd> pause · <kbd>G</kbd> god mode · hold <kbd>T</kbd> for tips · <kbd>Esc</kbd> close</p>
+</header>
+<main>
+  <h2>Bosses</h2><div class="grid g2" id="bosses"></div>
+  <h2>Enemies</h2><div class="grid g3" id="enemies"></div>
+  <h2>Maps</h2><div class="grid g3" id="maps"></div>
+</main>
+<div id="ov"><div class="frame"><div class="top"><b id="ovt"></b><span id="ovs"></span><a id="ovl" target="_blank">open full page ↗</a><button class="x" id="ovx">CLOSE ✕</button></div><iframe id="ovf" allow="gamepad"></iframe></div></div>
+<script>
+(function () {
+  /* ------------------------------------------------------------ design notes */
+  const BOSSES = [
+    { id: 'harrower', art: 'boss.harrower', name: 'The Harrower', role: 'mantis assassin · floor guardian', hp: '240 HP',
+      variants: [{ label: 'mirror-brood', extra: { clone: true }, states: ['idle', 'lash'] }],
+      insp: '<b>Hades</b>: Megaera’s dash-strikes and <b>Hades II</b>: Hecate’s illusory copies · <b>Gungeon</b>: spiral bullet patterns',
+      attacks: ['<b>Tail lash</b>: locks a red lane toward you, then the tail snaps down it and flings 3 barbs back off the tip.',
+        '<b>Blink strike</b>: a shimmer appears <i>behind</i> you, she blinks in and cross-slashes (red X). In phase 2 the slash also throws 4 barbs.',
+        '<b>Shriek spiral</b>: a slow 2-arm spiral of rounds (it lasts longer in phase 2).',
+        '<b>Phase 2, Mirror-brood</b>: at half health she blinks out and returns as three. The two clones die in one or two hits, lash alongside her and <b>cast no shadow</b>. She re-broods every 20 s.'],
+      counter: '<b>Counterplay:</b> watch the floor: the shimmer tells you where she’ll land, so turn around. In phase 2, find the shadow.' },
+    { id: 'crucible', art: 'boss.crucible', name: 'The Crucible', role: 'furnace beetle · floor guardian', hp: '380 HP',
+      variants: [{ label: 'armor shed', extra: { p2: true }, states: ['idle', 'breath'] }],
+      insp: '<b>Hades</b>: Asterius’ bull-rush you bait into walls · <b>Gungeon</b>: dragon/serpent bosses’ bullet walls and slam rings with a gap',
+      attacks: ['<b>Bull rush</b>: marks a lane to the wall and charges down it. Hitting the wall <b>stuns</b> it for ~2 s (+50% damage taken) and shakes rocks loose from the ceiling (warning circles).',
+        '<b>Slag mortar</b>: lobs 3 globs (4 in phase 2) at you and around you; they leave burning slag pools.',
+        '<b>Stomp</b>: a ring of rounds with <b>one gap</b>, so find it. Phase 2 follows with a second ring whose gap is on the other side.',
+        '<b>Furnace breath</b>: sweeps a stream of rounds across you.',
+        '<b>Phase 2, Armor shed</b>: the shell bursts off. Every other rush chains into a second one, the second stomp ring is slow with a wide gap, and the arena’s eruption grates come alive.'],
+      counter: '<b>Counterplay:</b> stand with a wall behind you, sidestep the lane, then punish the stun. Keep moving off slag pools.' },
+    { id: 'rimemaw', art: 'boss.rimemaw', name: 'The Rimemaw', role: 'thawed specimen · Cryo Vault guardian', hp: '300 HP', scale: 1.3, extra: (t) => ({ look: Math.sin(t * 0.8) * 0.8 }),
+      variants: [{ label: 'thawed', extra: { p2: true }, states: ['idle', 'burrow', 'surface', 'beam'] }],
+      insp: '<b>Hades</b>: Lernie’s anchored arena fight that changes at a threshold · <b>Hades II</b>: Scylla’s sweeping spotlight · <b>Gungeon</b>: Beholster’s beam and bursting bullet blooms',
+      attacks: ['<b>Glacier slam</b>: marks a lane, then ice spikes erupt down it toward you. The far end freezes into <b>ice walls</b>: real cover that blocks shots (3 hits to break, thaws after ~7 s). Phase 2 slams three lanes at once.',
+        '<b>Lure ray</b>: its lure fixes a burning spot on the floor that chases you for 3 s, slower than you run. Ice walls, pods and blocks catch the ray, but it chips them.',
+        '<b>Shard blooms</b>: spits 2 ice orbs (3 in phase 2) that drift after you and burst into a ring. Shoot one first and it shatters harmlessly.',
+        '<b>Icicle roar</b>: icicles drop on warning circles in two waves; the first one is aimed at you.',
+        '<b>Phase 2, Thawed</b>: the cyst shatters. Between attacks it burrows: a mound of cracked ice crosses the floor, a magenta ring marks where it erupts, and it surfaces in a ring of rounds.'],
+      counter: '<b>Counterplay:</b> let the slams build your cover, then hide behind it from the ray. Pop blooms early. Shatter one of the cryo pods at its shoulders: the shards freeze it solid for 2 s.' },
+    { id: 'queen', art: 'boss.hive_queen', name: 'The Hive Queen', role: 'final boss, reimagined · she dies twice', hp: '260 + 150 HP', scale: 1.0, extra: (t) => ({ look: Math.sin(t * 0.7) * 0.8 }),
+      variants: [{ label: 'ascension', extra: { form: 2 }, states: ['hover', 'sting', 'lunge', 'ascend', 'landed', 'fallen'] }, { label: 'reborn', extra: { form: 3 }, states: ['crownbreak', 'hover', 'wrath', 'stagger', 'death'] }],
+      insp: '<b>Dead Cells</b>: the Queen’s lunges and cuts · <b>Hollow Knight</b>: Hornet’s duel, the Radiance’s sweeping beam · <b>Hades</b>: the boss who gets back up · <b>Gungeon</b>: High Dragun’s swoops · <b>Risk of Rain 2</b>: Mithrix’s forms',
+      attacks: ['<b>A duel, not a bullet hell</b>: almost no bullets. Every attack has a clear tell, and the big ones leave her open.',
+        '<b>I · The Court</b>: <b>scythe lunges</b> down a marked lane · get close and she <b>cuts</b> a half-circle marked on the floor · keep away and she throws <b>one big crescent blade</b> · <b>royal eggs</b> that hatch in 4 s unless shot.',
+        '<b>II · Ascension</b> (at half, her gown tears into wings): <b>sniper stingers</b> (a thin line tracks you, locks and flashes, then one stinger that hits for a <b>full heart</b>) · a <b>swoop</b> across your row from the wall · a <b>dive</b>: her shadow hunts you, she crashes down and is <b>stuck in the floor</b> for 1.8 s.',
+        '<b>“Death”</b>: empty her bar and she falls. The minions die, a heart drops for you... then the Heart reignites. <b>III · Reborn</b> (a fresh 150 HP bar): the crown shatters and the hive creeps in from the walls. Her new <b>Wrath</b> beam sweeps toward you, pauses, flashes and sweeps back. Everything else comes quicker and doubled.'],
+      counter: '<b>Counterplay:</b> stand in front of an <b>egg cluster</b>: a lunge or swoop that ends in one gets her scythes stuck (+50% damage, and the cluster may drop a pickup). Punish every landing. Walk with the beam, not against it.' },
+  ];
+  const ENEMIES = [
+    { id: 'phalanx', art: 'enemy.phalanx', name: 'Phalanx', role: 'shield bruiser', hp: '22 HP · heavy', extra: (t) => ({ aim: Math.PI / 2 + Math.sin(t * 0.7) * 1.1 }),
+      insp: '<b>Hades</b>: Elysium’s shield-bearing Exalted · <b>Gungeon</b>: Gun Nut’s arc of rounds',
+      attacks: ['<b>Tower shield</b>: deflects every round from a 140° front arc; <b>beams pass straight through</b>. It walks and turns slowly.', '<b>Bash</b>: winds up, then lunges at close range.', '<b>Shield slam</b>: plants the shield and sends a low fan of 7 rounds (elite: 9 plus a second row).'],
+      counter: '<b>Counterplay:</b> circle it and shoot the flank or back, or lob a grenade over the shield.' },
+    { id: 'prismid', art: 'enemy.prismid', name: 'Prismid', role: 'crystal beam turret', hp: '15 HP · rooted', extra: (t) => ({ aim: Math.PI / 2 + Math.sin(t * 0.6) * 1.3, charge: (t % 2) / 2 }),
+      insp: '<b>Hades</b>: Asphodel’s crystal turrets and their sweeping beams · <b>Gungeon</b>: cover that really stops fire',
+      attacks: ['<b>Lock-on</b>: a dashed magenta line tracks you for 0.9 s while it charges.', '<b>Sweep</b>: fires a short beam from its lens (1 heart, ~230 px reach) and sweeps it through ~60°. The beam stops at the first piece of cover.'],
+      counter: '<b>Counterplay:</b> duck behind pods, ice blocks or ingots. It can’t move, so close in between sweeps.' },
+    { id: 'shroud', art: 'enemy.shroud', name: 'Shroud', role: 'veil support', hp: '6 HP · flying', extra: (t) => ({ link: 0.5 + 0.5 * Math.sin(t) }),
+      insp: '<b>Gungeon</b>: support casters that make their friends worse to fight · <b>Hades</b>: the “kill the buffer first” priority',
+      attacks: ['<b>Veil tether</b>: links the nearest ally. While linked, that ally takes <b>no damage</b>.', '<b>Hide</b>: hovers on the far side of its ally from you.', '<b>Alone</b>: pulses slow rings of 12 rounds.'],
+      counter: '<b>Counterplay:</b> it’s frail, so kill it first. Or drag the fight apart until the tether stretches and snaps.' },
+    { id: 'tumbler', art: 'enemy.tumbler', name: 'Tumbler', role: 'rolling pill-bug', hp: '9 HP',
+      insp: '<b>Hades</b>: the Wringer’s committed spinning charge · <b>Gungeon</b>: Mountain Cube’s wall-bouncing slide',
+      attacks: ['<b>Curl</b>: rolls up; shots glance off.', '<b>Ricochet</b>: rolls at you and bounces off walls and cover up to 3 times, re-aiming a little at each bounce.', '<b>Dizzy</b>: uncurls dazed for 1.1 s and takes <b>double damage</b>.', '<b>Spike spray</b>: 9 spikes in a ring (elite: 12).'],
+      counter: '<b>Counterplay:</b> don’t stand between walls, dodge the roll, unload while it’s dizzy, then step back before the spray.' },
+    { id: 'psion', art: 'enemy.psion', name: 'Psion', role: 'blink caster', hp: '13 HP',
+      insp: '<b>Gungeon</b>: Ammomancer-style casters that blink around the room · <b>Hades II</b>: rounds that hang in the air before they fly',
+      attacks: ['<b>Blink</b>: a shimmer marks the floor where it will land, then it teleports there.', '<b>Sigil</b>: weaves 3 rounds (elite: 5) into a spinning sigil overhead…', '<b>…stream</b>: then fires them at you one by one, each aimed as it leaves.'],
+      counter: '<b>Counterplay:</b> be waiting at the shimmer. Kill it while the sigil spins and the rounds die with it.' },
+  ];
+  const MAPS = [
+    { id: 'foundry', name: 'The Slag Foundry', role: 'industrial forge level',
+      hazards: ['<b>Slag rivers</b> block walking but not shots. Shoot across, path around.', '<b>Eruption grates</b> glow, then blast a column of fire in a rolling pattern. Enemies burn too.', '<b>Conveyor belts</b> drag you and walkers along.', '<b>Ingot stacks</b>: solid cover.'] },
+    { id: 'cryo', name: 'The Cryo Vault', role: 'frozen lab level',
+      hazards: ['<b>Ice sheet</b>: you keep your momentum and slide. Steer early.', '<b>Frost vents</b> puff a cloud that slows you and freezes enemies.', '<b>Cryo pods</b> crack over 3 hits, then burst into ice shards that freeze and hurt nearby enemies.', '<b>Ice blocks</b>: breakable cover.'] },
+    { id: 'overgrowth', name: 'The Spore Garden', role: 'overgrown ruin level',
+      hazards: ['<b>Snapjaws</b> bite a beat after something steps on them, you or enemies. Lure walkers in.', '<b>Spore pods</b> pop into a poison cloud that poisons enemies and hurts you.', '<b>Planters</b>: solid cover.'] },
+  ];
+  const CREW = ['ranger', 'bulwark', 'scrapper', 'reaper', 'phantom', 'hybrid', 'broker', 'wire', 'null', 'hollow', 'vesper', 'twins', 'fuse', 'forge', 'proto'];
+
+  /* ------------------------------------------------------------ boot the art */
+  const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('load fail', e.src); next(); }; document.head.appendChild(e); }; next(); };
+  const s0 = document.createElement('script'); s0.src = '../manifest.js'; s0.onload = () => load(ART_SCRIPTS.concat(['proposals/kit.js', 'proposals/art_enemies.js', 'proposals/art_bosses.js', 'proposals/art_maps.js', 'proposals/art_rimemaw.js', 'proposals/art_queen.js']), '../', run); document.head.appendChild(s0);
+
+  const $ = (id) => document.getElementById(id);
+  const pref = JSON.parse(localStorage.getItem('rangerProposals') || '{}');
+  CREW.forEach((id) => { const o = document.createElement('option'); o.value = id; o.textContent = id[0].toUpperCase() + id.slice(1); $('char').appendChild(o); });
+  $('char').value = pref.char || 'ranger'; $('god').checked = !!pref.god; $('elite').checked = !!pref.elite; $('map').value = pref.map || '';
+  const save = () => localStorage.setItem('rangerProposals', JSON.stringify({ char: $('char').value, god: $('god').checked, elite: $('elite').checked, map: $('map').value }));
+  ['char', 'god', 'elite', 'map'].forEach((k) => $(k).addEventListener('change', save));
+
+  function run() {
+    const ART = window.ART, K = ART.NEXT, P = ART.P;
+    if (P.skins) [...$('char').options].forEach((o) => { const sk = P.skins[o.value]; if (sk && sk.name) o.textContent = sk.name; });
+    const live = [];
+
+    // a creature card: canvas cycles through the art's states (click a chip to hold one)
+    function creatureCard(host, d, big) {
+      const a = ART.byId[d.art]; if (!a) return;
+      const card = document.createElement('div'); card.className = 'card';
+      const stage = document.createElement('div'); stage.className = 'stage';
+      const scale = d.scale || (big ? 1.55 : 1.7);
+      const [x0, y0, x1, y1] = a.box, W = Math.round((x1 - x0) * scale + 40), H = Math.round((y1 - y0) * scale + 56);
+      const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      stage.appendChild(cv);
+      const chips = document.createElement('div'); chips.className = 'chips'; stage.appendChild(chips);
+      const states = (K.enemies.concat(K.bosses).find((e) => e.art === d.art && !e.label) || {}).states || Object.keys(a.states);
+      const seq = states.map((st) => ({ st, label: st, extra: {} })).concat((d.variants || []).flatMap((v) => v.states.map((st) => ({ st, label: v.label + ' · ' + st, extra: v.extra }))));
+      const els = seq.map((it, i) => { const el = document.createElement('span'); el.className = 'chip'; el.textContent = it.label; el.onclick = () => { L.hold = L.hold === i ? null : i; L.i = i; L.t0 = performance.now() / 1000; }; chips.appendChild(el); return el; });
+      card.appendChild(stage);
+      const body = document.createElement('div'); body.className = 'body';
+      body.innerHTML = `<div class="title"><b>${d.name}</b><i>${d.role}</i><span class="hp">${d.hp}</span></div>
+        <div class="insp">Inspired by ${d.insp}</div>
+        <ul>${d.attacks.map((x) => `<li>${x}</li>`).join('')}</ul>
+        <div class="counter">${d.counter}</div>
+        <div class="foot"><button class="play" data-stage="${d.id}">PLAY ▸</button><span class="note">${big ? 'boss fight in its own arena' : 'solo stage, then a mixed second wave'}</span></div>`;
+      card.appendChild(body); host.appendChild(card);
+      const L = { cv, a, d, seq, els, i: 0, t0: performance.now() / 1000, hold: null, scale, W, H, x0, y0, x1, y1 };
+      live.push(L);
+      L.draw = (now) => {
+        const it = L.seq[L.i], def = a.states[it.st] || { dur: 1 }, dur = def.dur || 1;
+        // looping states play ~2.2 s; one-shots play twice (death once, then a beat)
+        const span = def.loop ? 2.2 : it.st === 'death' ? dur + 0.8 : dur * 2;
+        let t = now - L.t0;
+        if (t > span && L.hold == null) { L.i = (L.i + 1) % L.seq.length; L.t0 = now; t = 0; }
+        const tt = def.loop ? t : it.st === 'death' ? Math.min(t, dur * 0.999) : t % dur;
+        L.els.forEach((el, k) => { el.classList.toggle('on', k === L.i); el.classList.toggle('held', k === L.hold); });
+        const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H);
+        // floor disc
+        const fx = W / 2 - ((x0 + x1) / 2) * scale, fy = 16 - y0 * scale;
+        c.fillStyle = 'rgba(255,255,255,0.035)'; c.beginPath(); c.ellipse(fx, fy, 90 * scale * (big ? 1.2 : 0.7), 22 * scale * (big ? 1.2 : 0.7), 0, 0, 7); c.fill();
+        const extra = Object.assign({ dir: 'down', time: now, variant: $('elite').checked && !big ? 1 : 0 }, d.extra ? d.extra(now) : {}, it.extra);
+        if (big && a.states[it.st] && a.states[it.st].dirs) extra.dir = Math.floor(now / 6) % 2 ? 'left' : 'right';
+        const s = ART.makeState(a, it.st, tt, extra);
+        ART.draw(c, a, s, fx, fy, scale);
+      };
+    }
+    BOSSES.forEach((d) => creatureCard($('bosses'), d, true));
+    ENEMIES.forEach((d) => creatureCard($('enemies'), d, false));
+
+    // map cards: the whole room, live
+    MAPS.forEach((m) => {
+      const meta = K.maps.find((x) => x.id === m.id) || {}, M = K.MAPS[m.id];
+      const card = document.createElement('div'); card.className = 'card';
+      const stage = document.createElement('div'); stage.className = 'stage';
+      const sc = 0.42, W = Math.round(960 * sc), H = Math.round(576 * sc);
+      const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; cv.style.width = '100%'; cv.style.aspectRatio = '960/576';
+      stage.appendChild(cv); card.appendChild(stage);
+      const body = document.createElement('div'); body.className = 'body';
+      body.innerHTML = `<div class="title"><b>${m.name}</b><i>${m.role}</i></div>
+        <div class="insp">Inspired by ${(meta.inspiration || '').replace(/(Hades 2|Hades|Enter the Gungeon|Gungeon)/g, '<b>$1</b>')}</div>
+        <div style="color:var(--dim);font-size:12.5px">${M ? M.blurb : ''}</div>
+        <ul>${m.hazards.map((x) => `<li>${x}</li>`).join('')}</ul>
+        <div class="foot"><button class="play" data-stage="${m.id}">PLAY ▸</button><span class="note">3 mixed waves of the new enemies</span></div>`;
+      card.appendChild(body); $('maps').appendChild(card);
+      const L = { map: true, cv, last: -1 };
+      L.draw = (now) => { if (now - L.last < 1 / 24) return; L.last = now; const c = cv.getContext('2d'); c.setTransform(2 * sc, 0, 0, 2 * sc, 0, 0); K.drawMapPreview(c, m.id, now); };
+      live.push(L);
+    });
+
+    // only animate what's on screen
+    const vis = new Set(), byEl = new Map(live.map((L) => [L.cv, L]));
+    const io = new IntersectionObserver((es) => es.forEach((en) => { const L = byEl.get(en.target); if (L) en.isIntersecting ? vis.add(L) : vis.delete(L); }));
+    live.forEach((L) => io.observe(L.cv));
+    const loop = (ms) => { if (!$('ov').classList.contains('on')) vis.forEach((L) => { try { L.draw(ms / 1000); } catch (err) { console.error(err); } }); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    document.title = 'Project Ranger · Proposals';
+  }
+
+  /* ------------------------------------------------------------ the arena overlay */
+  const NAMES = { gauntlet: 'The Gauntlet', harrower: 'The Harrower', crucible: 'The Crucible', rimemaw: 'The Rimemaw', queen: 'The Hive Queen', phalanx: 'Phalanx', prismid: 'Prismid', shroud: 'Shroud', tumbler: 'Tumbler', psion: 'Psion', foundry: 'The Slag Foundry', cryo: 'The Cryo Vault', overgrowth: 'The Spore Garden' };
+  function open(stage) {
+    const q = new URLSearchParams({ stage, char: $('char').value });
+    if ($('god').checked) q.set('god', '1');
+    if ($('elite').checked) q.set('elite', '1');
+    if ($('map').value) q.set('map', $('map').value);
+    const url = 'arena.html?' + q;
+    $('ovf').src = url; $('ovl').href = url; $('ovt').textContent = NAMES[stage] || stage; $('ovs').textContent = stage === 'gauntlet' ? '5 enemies, then all four bosses' : '';
+    $('ov').classList.add('on');
+    setTimeout(() => $('ovf').focus(), 60);
+  }
+  const close = () => { $('ov').classList.remove('on'); $('ovf').src = 'about:blank'; };
+  document.addEventListener('click', (e) => { const b = e.target.closest('button.play'); if (b) open(b.dataset.stage); });
+  $('ovx').onclick = close;
+  $('ov').addEventListener('click', (e) => { if (e.target === $('ov')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ov').classList.contains('on')) close(); });
+  window.addEventListener('message', (ev) => {
+    const m = ev.data || {};
+    if (m.type === 'arena-close') close();
+    if (m.type === 'arena-stage') $('ovt').textContent = NAMES[m.stage] || m.stage;
+    if (m.type === 'arena-god') { $('god').checked = !!m.god; save(); }
+  });
+})();
+</script></body></html>

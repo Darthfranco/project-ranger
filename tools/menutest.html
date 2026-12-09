@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><canvas id="game"></canvas><pre id="out">running</pre>
+<script>
+/* Menu flow regression: title -> crew -> deploy with keyboard, then with the mouse. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, UI=GAME.UI, errs=[], log=[]; console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  const cv=document.createElement('canvas'); cv.width=960; cv.height=576; G.canvas=cv;
+  const frame=(keys=[])=>{ keys.forEach(k=>I.pressed.add(k)); G.dt=1/60; G.t+=1/60; UI.step(1/60); GAME.renderTo(cv,1); I.endFrame(); };
+  const rect=(id)=>UI.rects.find(r=>r.id===id);
+  const click=(id)=>{ const r=rect(id); if(!r){log.push('no rect '+id);return;} I.mx=r.x+r.w/2; I.my=r.y+r.h/2; I.moved=true; frame(['mouse']); };
+  try{
+    localStorage.clear(); const sv=GAME.Save.get(); sv.dev=true; GAME.Save.set(sv); // everyone open for the flow test
+    UI.init(); for(let i=0;i<5;i++) frame();
+    log.push('start mode='+G.mode+' focus='+UI.tfocus);
+    frame(['enter']); log.push('enter -> '+G.mode);
+    frame(); frame(['arrowright']); frame(['arrowdown']); log.push('crew pick='+GAME.Characters.list[UI.skinIdx]);
+    frame(['escape']); log.push('esc -> '+G.mode);
+    frame(['arrowdown']); frame(['enter']); log.push('howto open='+UI.howto); for(let i=0;i<20;i++) frame(); frame(['enter']); log.push('howto closed='+!UI.howto);
+    // mouse path
+    for(let i=0;i<3;i++) frame();
+    click('sound'); log.push('sound click muted='+G.muted); click('sound');
+    click('play'); log.push('click play -> '+G.mode);
+    for(let i=0;i<3;i++) frame();
+    click('card7'); log.push('click card7 -> '+GAME.Characters.list[UI.skinIdx]);
+    click('back'); log.push('click back -> '+G.mode); click('play');
+    for(let i=0;i<3;i++) frame();
+    click('card3'); G.t+=1; click('deploy'); log.push('deploy -> mode='+G.mode+' char='+(G.player&&G.player.charId)+' dmg='+(G.player&&G.player.stats.damage.toFixed(2)));
+    // reaper slugs
+    G.mode='play'; const room=[...G.run.floor.rooms.values()].find(r=>r.type==='normal'); GAME.enterRoom(room); G.mode='play'; G.player.lockT=0;
+    const s=GAME.Player.fireVolley(G.player,'right'); log.push('reaper round kind='+s[0].kind+' dmg='+s[0].dmg.toFixed(2)+' r='+s[0].r.toFixed(1));
+  }catch(e){ errs.push(String(e.stack||e).slice(0,300)); }
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)});
+}
+</script></body></html>

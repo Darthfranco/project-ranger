@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, out=[];
+  G.run={seed:1,floorNum:1,kills:0,hits:0,time:0,itemsTaken:[],lootRng:GAME.RNG(3),seen:[]};
+  G.player=GAME.Player.create('ranger');
+  for (const type of ['shambler','buzzlet','gloop','spitter','skitter','husk']) for (const [aim,dx,dy] of [['right',220,0],['left',-220,0],['up',0,-200],['down',0,170]]) for (const walk of [null,'w','a']) {
+    const room=GAME.makeRoom({id:'a'+type+aim,theme:'hangar',seed:3}); G.mode='play'; GAME.enterRoom(room);
+    const p=G.player; p.x=480; p.y=300; p.vx=p.vy=0; p.dead=false; p.hp=12; p.maxHp=12; p.inv=99;
+    const e=GAME.spawnEnemy(type,480+dx,300+dy,{active:true,noPoof:true}); e.def={...e.def,update:(e)=>{e.vx=0;e.vy=0;e.x=480+dx;e.y=300+dy;}}; e.hp=e.maxHp=9999; e.contact=0; const B=GAME.enemyBody(e); if(type==='spitter'&&aim==='up') out.push('spitter body '+JSON.stringify(B)+' e.y='+e.y+' z='+e.z+' hidden='+e.hidden+' inv='+e.invuln+' anim='+e.anim);
+    let hits=0; const orig=GAME.damageEnemy; GAME.damageEnemy=(t,d,o)=>{ if(t===e) hits++; return orig(t,d,o); };
+    const I=GAME.Input; I.aim=()=>aim; I.move=()=>walk==='w'?[0,0]:walk==='a'?[0,0]:[0,0];
+    let shots=0; const of=GAME.Player.fireVolley; GAME.Player.fireVolley=(...x)=>{shots++; return of(...x);};
+    GAME.simulate(2.2); I.aim=()=>null; GAME.simulate(0.8); // let last rounds land
+    GAME.damageEnemy=orig; GAME.Player.fireVolley=of;
+    if (!walk) out.push(`${type.padEnd(9)} ${aim.padEnd(5)} hits ${hits}/${shots}`);
+  }
+  document.getElementById('out').textContent=out.join('\n');
+}
+</script></body></html>

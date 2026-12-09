@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Unlock regression: fresh save -> each unlock rule -> Dev Mode on/off -> locked deploy is refused. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, C=GAME.Characters, S=GAME.Save, UI=GAME.UI, I=GAME.Input, errs=[], log=[]; console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  const cv=document.createElement('canvas'); cv.width=960; cv.height=576; G.canvas=cv;
+  const frame=(keys=[])=>{ keys.forEach(k=>I.pressed.add(k)); G.dt=1/60; G.t+=1/60; UI.step(1/60); GAME.renderTo(cv,1); I.endFrame(); };
+  const earned=()=>C.earned().join(',');
+  try{
+    localStorage.clear(); UI.init();
+    log.push('fresh: '+earned());
+    // locked deploy is refused
+    frame(['enter']); UI.skinIdx=C.list.indexOf('reaper'); frame(['enter']); log.push('deploy locked reaper -> mode='+G.mode);
+    // win #1 carrying the Aegis
+    GAME.Floor.newRun({seed:1,skin:'ranger'}); G.run.itemsTaken.push('aegis'); UI.showVictory(); log.push('win+aegis: '+earned()+' | ribbon='+(G.run.unlocked||[]).join(','));
+    // win #2 carrying the Combat Stim (as the active)
+    GAME.Floor.newRun({seed:2,skin:'ranger'}); G.player.active={id:'combat_stim',charge:3,max:3}; UI.showVictory(); log.push('win+stim: '+earned()+' | ribbon='+(G.run.unlocked||[]).join(','));
+    // damage + shop spending bank mid-run
+    GAME.Floor.newRun({seed:3,skin:'ranger'}); G.run.damage=19999; let nu=S.commit(); log.push('19999 dmg -> '+nu.join(',')); G.run.damage=20000.5; nu=S.commit(); log.push('20000 dmg -> '+nu.join(','));
+    G.run.spent=150; nu=S.commit(); log.push('150 spent -> ['+nu.join(',')+']'); G.run.spent=200; nu=S.commit(); log.push('200 spent -> '+nu.join(','));
+    // runs: we have 2 so far; 13 deaths -> 15
+    for(let k=0;k<13;k++){ GAME.Floor.newRun({seed:10+k,skin:'ranger'}); UI.showDeath(); }
+    log.push('15 runs: wire='+C.earned().includes('wire')+' runs='+S.get().runs);
+    for(let k=0;k<3;k++){ GAME.Floor.newRun({seed:40+k,skin:'ranger'}); UI.showVictory(); }
+    log.push('5 wins: proto='+C.earned().includes('proto')+' wins='+S.get().wins);
+    // Crew II: shut until all nine of Crew I are earned
+    log.push('crew I earned: '+C.crew2Progress().join('/')+' crew2='+C.crew2());
+    { // a room-clear commit that finishes Crew I opens Crew II mid-run (Vesper comes with it)
+      const sv=S.get(); sv.damage=0; S.set(sv); log.push('hybrid lost -> crew2='+C.crew2()+' vesper='+C.earned().includes('vesper'));
+      GAME.Floor.newRun({seed:60,skin:'ranger'}); G.run.damage=20000; const nu=S.commit(); UI.unlocked(nu);
+      log.push('20000 dmg again -> '+nu.join(',')+' crew2Opened='+!!G.run.crew2Opened+' banner='+(UI.bannerQ&&UI.bannerQ.title)); }
+    // Rook & Raze: two wins in a row once Crew II is open; a death resets it
+    GAME.Floor.newRun({seed:61,skin:'vesper'}); UI.showVictory(); log.push('win as vesper -> hollow='+C.earned().includes('hollow')+' streak2='+S.get().streak2+' ribbon='+(G.run.unlocked||[]).join(','));
+    GAME.Floor.newRun({seed:62,skin:'ranger'}); UI.showDeath(); log.push('death -> streak2='+S.get().streak2);
+    GAME.Floor.newRun({seed:63,skin:'ranger'}); UI.showVictory(); GAME.Floor.newRun({seed:64,skin:'ranger'}); UI.showVictory(); log.push('2 wins in a row -> twins='+C.earned().includes('twins')+' streak2='+S.get().streak2);
+    // Null: 30 items taken while playing Crew II characters (Crew I items don't count)
+    GAME.Floor.newRun({seed:65,skin:'ranger'}); for(let k=0;k<40;k++) G.run.itemsTaken.push('ration'); S.commit(); log.push('40 items as ranger -> items2='+(S.get().items2||0));
+    GAME.Floor.newRun({seed:66,skin:'hollow'}); for(let k=0;k<29;k++) G.run.itemsTaken.push('ration'); S.commit(); log.push('29 as hollow -> null='+C.earned().includes('null'));
+    G.run.itemsTaken.push('ration'); log.push('30 as hollow -> '+S.commit().join(','));
+    { GAME.Floor.newRun({seed:78,skin:'scrapper'}); UI.showVictory(); log.push('win as scrapper -> winsBy='+JSON.stringify(S.get().winsBy)); }
+    // before Crew I is done, page-two rules can't fire even if their stat is met
+    { localStorage.clear(); const sv=S.get(); sv.winsBy={vesper:3}; sv.items2=99; sv.streak2=5; S.set(sv); log.push('crew2 shut, stats met -> page2 earned='+C.earned().filter(k=>C.page(k)===2).join(',')+'|'); }
+    // the Crew II tab refuses clicks and TAB while shut, shows the tip, and works in Dev Mode
+    { UI.init(); frame(); frame(['enter']); frame(); const tb=UI.rects.find(x=>x.id==='page2'); I.mx=tb.x+20; I.my=tb.y+10; I.moved=true; frame(['mouse']); frame();
+      log.push('click shut tab -> page='+C.page(C.list[UI.skinIdx])+' denied='+(UI.tabDenyT<1)+' hover='+UI.hoverId);
+      frame(['tab']); log.push('TAB while shut -> page='+C.page(C.list[UI.skinIdx]));
+      const sv=S.get(); sv.dev=true; S.set(sv); frame(['tab']); log.push('dev on, TAB -> page='+C.page(C.list[UI.skinIdx])+' pick='+C.list[UI.skinIdx]);
+      sv.dev=false; S.set(sv); frame(); log.push('dev off on page 2 -> page='+C.page(C.list[UI.skinIdx])+' pick='+C.list[UI.skinIdx]);
+      const cv2=document.createElement('canvas'); cv2.width=960; cv2.height=576; I.mx=tb.x+20; I.my=tb.y+10; frame(); GAME.renderTo(cv2,1); window.__tip=cv2.toDataURL('image/png'); }
+    // dev mode
+    localStorage.clear(); const sv=S.get(); sv.dev=true; S.set(sv); log.push('dev on: open='+C.list.filter(k=>C.isOpen(k)).length);
+    sv.dev=false; S.set(sv); log.push('dev off: open='+C.list.filter(k=>C.isOpen(k)).length);
+    // dev toggle by mouse on the crew screen, then deploy a reaper
+    UI.init(); frame(); frame(['enter']); frame(); const r=UI.rects.find(x=>x.id==='dev'); I.mx=r.x+5; I.my=r.y+5; I.moved=true; frame(['mouse']); log.push('clicked dev -> dev='+S.get().dev);
+    UI.skinIdx=C.list.indexOf('reaper'); frame(['enter']); log.push('deploy reaper -> mode='+G.mode+' char='+G.player.charId+' dmg='+G.player.stats.damage);
+  }catch(e){ errs.push(String(e.stack||e).slice(0,300)); }
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)}); if(window.__tip){const pr=document.createElement('pre');pr.id='cap';pr.textContent=window.__tip;document.body.appendChild(pr);}
+}
+</script></body></html>

@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Contact Sheet</title>
+<style>
+body{margin:0;background:#151419;color:#e9dfc8;font:11px ui-monospace,Menlo,monospace;padding:10px 12px}
+h2{margin:12px 0 2px;font:800 15px system-ui;color:#f2dcb2} h2 small{font:11px ui-monospace;opacity:.55;margin-left:8px}
+.role{opacity:.6;margin-bottom:4px}.row{display:flex;align-items:center;gap:8px;margin:1px 0}.lab{width:118px;flex:none;opacity:.75;text-align:right}
+canvas{display:block}
+</style></head><body>
+<script>
+// load the shared manifest, then every art script, then render
+(function(){const base='../src/';const s=document.createElement('script');s.src=base+'manifest.js';s.onload=()=>{let i=0;const next=()=>{if(i>=ART_SCRIPTS.length)return render();const e=document.createElement('script');e.src=base+ART_SCRIPTS[i++];e.onload=next;e.onerror=next;document.head.appendChild(e);};next();};document.head.appendChild(s);})();
+function render(){
+  const q=new URLSearchParams(location.search);
+  const cat=q.get('cat')||'hero', scale=+q.get('scale')||2, maxF=+q.get('frames')||8, only=q.get('id'), stOnly=q.get('state'), fx=q.has('fx'), skin=q.get('skin')||'ranger';
+  const bg=q.get('bg')||'#34313a', dirsOnly=q.get('dirs');
+  const dpr=1;
+  const list=ART.assets.filter(a=>a.cat===cat&&(!only||only.split(',').some(o=>a.id.includes(o))));
+  for(const a of list){
+    const h=document.createElement('h2');h.innerHTML=a.name+'<small>'+a.id+'</small>';document.body.appendChild(h);
+    const r=document.createElement('div');r.className='role';r.textContent=a.role||'';document.body.appendChild(r);
+    const [x0,y0,x1,y1]=a.box; const cw=Math.ceil((x1-x0)*scale)+6, ch=Math.ceil((y1-y0)*scale)+6;
+    for(const st of Object.values(a.states)){
+      if(stOnly&&!stOnly.split(',').includes(st.name))continue;
+      let dirs=st.dirs?(st.dirList||ART.DIRS):[null]; if(dirsOnly&&st.dirs)dirs=dirsOnly.split(',');
+      for(const d of dirs){
+        const n=Math.min(st.frames,maxF);
+        const row=document.createElement('div');row.className='row';
+        const lab=document.createElement('div');lab.className='lab';lab.textContent=st.name+(d?' '+d:'')+(st.loop?'':' ▸');row.appendChild(lab);
+        const cv=document.createElement('canvas');cv.width=cw*n;cv.height=ch;const c=cv.getContext('2d');
+        for(let f=0;f<n;f++){
+          c.save();c.translate(f*cw,0);
+          c.fillStyle=bg;c.fillRect(0,0,cw-2,ch);
+          c.strokeStyle='rgba(255,255,255,0.05)';c.lineWidth=1;
+          const tile=64*scale; const ox=3-x0*scale, oy=3-y0*scale;
+          for(let gx=ox%tile;gx<cw;gx+=tile){c.beginPath();c.moveTo(gx,0);c.lineTo(gx,ch);c.stroke();}
+          for(let gy=oy%tile;gy<ch;gy+=tile){c.beginPath();c.moveTo(0,gy);c.lineTo(cw,gy);c.stroke();}
+          c.beginPath();c.rect(0,0,cw-2,ch);c.clip();
+          const t=ART.frameTime(st,f,n);
+          const s=ART.makeState(a,st.name,t,{dir:d||'down',skin,fx,aim:q.get('aim')||undefined,variant:+(q.get('variant')||0)});
+          try{ART.draw(c,a,s,ox,oy,scale);}catch(e){c.fillStyle='#f44';c.fillText(e.message,4,12);console.error(a.id,st.name,e);}
+          c.restore();
+        }
+        row.appendChild(cv);document.body.appendChild(row);
+      }
+    }
+  }
+  const sw=document.createElement('div');sw.style.cssText='display:flex;flex-wrap:wrap;gap:10px';document.body.appendChild(sw);
+  for(const sc of ART.scenes.filter(s=>s.cat===cat&&(!only||only.split(',').some(o=>s.id.includes(o))))){
+    const box=document.createElement('div');sw.appendChild(box);const h=document.createElement('h2');h.innerHTML=sc.name+'<small>'+sc.id+'</small>';box.appendChild(h);
+    const ss=+q.get('sscale')||0.75;const cv=document.createElement('canvas');cv.width=sc.w*ss;cv.height=sc.h*ss;const c=cv.getContext('2d');c.scale(ss,ss);
+    try{sc.draw(c,{t:+(q.get('t')||0.4),time:+(q.get('t')||0.4)});}catch(e){console.error(sc.id,e);c.fillStyle='#f44';c.fillText(e.message,10,20);}
+    box.appendChild(cv);
+  }
+  document.title='done';
+}
+</script></body></html>

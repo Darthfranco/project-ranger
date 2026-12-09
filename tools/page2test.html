@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* Page-two mechanics: Null absorb + black hole, Hollow maul + soul split, Vesper wisps + soul pay, Rook & Raze twins. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, log=[], errs=[]; console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  const room=(type)=>{ const r=[...G.run.floor.rooms.values()].find(x=>x.type===type); G.mode='play'; GAME.enterRoom(r); G.mode='play'; G.player.lockT=0; return r; };
+  const still=()=>{ I.move=()=>[0,0]; I.aim=()=>null; };
+  const useActive=(key=' ')=>{ I.pressed.add(key); GAME.simulate(1/60); };
+  try{
+    // NULL
+    GAME.Floor.newRun({seed:21, skin:'null'}); let p=G.player; still(); room('treasure'); GAME.simulate(0.1);
+    const ped=G.room.props.find(x=>x.kind==='pedestal'); const dmg0=p.stats.damage, rate0=p.stats.rate, it=ped.item;
+    const e=GAME.spawnEnemy('shambler', p.x+40, p.y-130, {active:true, noPoof:true}); const hp0=e.hp;
+    p.aim=null; p.body='up'; useActive(); GAME.simulate(1.0);
+    log.push('null: innate stats now '+JSON.stringify(p.innate.stats));
+    log.push(`null: absorbed ${it} -> pedestal=${ped.item}, stats dmg ${dmg0}->${p.stats.damage.toFixed(2)} rate ${rate0}->${p.stats.rate.toFixed(2)} spd ${p.stats.speed.toFixed(2)}; hole=${G.room.props.some(x=>x.kind==='singularity')}; enemy hp ${hp0}->${Math.round(e.hp)} dead=${e.dead}`);
+    // HOLLOW
+    GAME.Floor.newRun({seed:22, skin:'hollow'}); p=G.player; still(); room('treasure'); GAME.simulate(0.1);
+    const sh=GAME.spawnEnemy('shambler', p.x+60, p.y, {active:true, noPoof:true}); const sh0=sh.hp;
+    I.aim=()=> 'right'; GAME.simulate(0.05); I.aim=()=>null; GAME.simulate(0.3);
+    log.push(`hollow: maul swing enemy hp ${sh0}->${Math.round(sh.hp)} (dmg ${p.stats.damage}x2.2)`);
+    const bx=p.x, by=p.y; useActive(); log.push(`hollow: soul out=${!!p.soulMode} skin=${p.skin} flying=${p.flying} weapon=${p.weapon} decoy=${!!G.decoy}`);
+    I.move=()=>[-1,0]; GAME.simulate(2.5); still(); const d=Math.hypot(p.x-bx,p.y-by); log.push('hollow: soul tether dist='+Math.round(d)+' (max 240)');
+    GAME.simulate(0.6); useActive(); log.push(`hollow: back in body=${!p.soulMode} at body=${Math.round(p.x)===Math.round(bx)} skin=${p.skin} weapon=${p.weapon}`);
+    // VESPER
+    GAME.Floor.newRun({seed:23, skin:'vesper'}); p=G.player; still(); room('treasure'); GAME.simulate(0.1);
+    useActive(); GAME.simulate(0.6); const s0=p.souls, ch0=p.active.charge; useActive(); GAME.simulate(0.6);
+    const wisps=p.familiars.filter(f=>f.id==='wisp'); log.push(`vesper: wisps=${wisps.length} souls ${s0}->${p.souls} (paid ${p.active.max - ch0} for an early use)`);
+    const w=wisps[0]; const shot=GAME.shoot(w.x+30, w.y, Math.PI, 200, {team:'enemy', z:w.z}); for(let k=0;k<30 && !shot.dead;k++) GAME.simulate(1/60);
+    log.push(`vesper: wisp blocked shot=${shot.dead} wisp hp=${w.hp}`);
+    const pk=GAME.spawnPickup('shield', p.x, p.y, {noBounce:true}); const sv=p.souls; GAME.Pickups.defs.shield.collect(pk,p); log.push(`vesper: shield -> souls ${sv}->${p.souls}, shields=${p.shields}`);
+    // TWINS
+    GAME.Floor.newRun({seed:24, skin:'twins'}); p=G.player; const tw=p.twin; still(); const tr=room('treasure'); tw.lockT=0; tw.inv=0; GAME.simulate(0.2);
+    log.push(`twins: main=${p.skin} hp ${p.hp} dmg ${p.stats.damage.toFixed(2)} rate ${p.stats.rate.toFixed(2)} | twin=${tw.skin} hp ${tw.hp} dmg ${tw.stats.damage.toFixed(2)} rate ${tw.stats.rate.toFixed(2)} | twin placed ${Math.round(tw.x-p.x)}`);
+    p.credits=7; log.push(`twins: shared credits twin=${tw.credits}`); tw.credits-=2; log.push(`twins: twin spent -> main=${p.credits}`);
+    const ped2=G.room.props.find(x=>x.kind==='pedestal'); const item2=ped2.item; tw.x=ped2.x; tw.y=ped2.y+12; p.x=ped2.x-200; GAME.simulate(0.3);
+    log.push(`twins: twin took ${item2}: twin.items=${tw.items.join(',')} main.items=${p.items.join(',')}`);
+    const hp1=tw.hp; GAME.asPlayer(tw,()=>GAME.damagePlayer(1,{name:'test'})); log.push(`twins: twin hurt ${hp1}->${tw.hp}, main hp=${p.hp}`);
+    tw.inv=0; tw.hp=0.5; GAME.asPlayer(tw,()=>GAME.damagePlayer(1,{name:'test'})); GAME.simulate(3); log.push(`twins: twin died=${tw.dead} main locked=${p.lockT>5} mode=${G.mode}`);
+    // DECOY targeting
+    GAME.Floor.newRun({seed:25, skin:'hollow'}); p=G.player; still(); const nr=room('normal'); G.decoy={x:200,y:300,t:5,until:G.t+5}; const en=GAME.spawnEnemy('shambler', 400, 300, {active:true,noPoof:true}); p.x=800; p.y=300; GAME.simulate(1.0); log.push(`decoy: shambler moved toward decoy: ${en.x<400} (x=${Math.round(en.x)})`); G.decoy=null;
+  }catch(e){ errs.push(String(e.stack||e).slice(0,400)); }
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)});
+}
+</script></body></html>

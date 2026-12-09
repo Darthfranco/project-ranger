@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* mobile.html regression: every map is valid, every room of every floor can be entered from every
+   door without starting inside something, enemy camps spawn on reachable floor away from the doors,
+   the camera stays on the room, every boss (all three mid-bosses) fights in its arena, exits and
+   victory work. ?seed=N, ?skin=<id>. Prints JSON. */
+const fresh='?t='+Date.now();
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++]+fresh;e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js'+fresh;a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js'+fresh;g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS.map(f=>f==='game/floor.js'?'mobile/floor.js':f),['mobile/camera.js']),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, errs=[], log=[], fails=[]; console.error=(...x)=>{errs.push(x.map(String).join(' ').slice(0,200));};
+  window.onerror=(m)=>errs.push('onerror '+m);
+  const Q=new URLSearchParams(location.search); const seed=+(Q.get('seed')||777);
+  const bad=GAME.Floor.checkLayouts(); if(bad.length) fails.push('layouts: '+bad.join(' | '));
+  const I=GAME.Input; const bot=()=>{I.move=()=>[Math.cos(G.t*0.8)*0.9,Math.sin(G.t*1.1)*0.6]; I.aim=()=>{const p=G.player,e=GAME.nearestEnemy(p.x,p.y); if(!e) return null; const dx=e.x-p.x,dy=e.y-p.y; return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');};};
+  const heal=()=>{G.player.hp=G.player.maxHp=12; G.player.dead=false; const tw=G.player.twin; if(tw){ tw.hp=tw.maxHp=12; tw.dead=false; if(G.player.lockT>5) G.player.lockT=0; }};
+  const killAll=(room)=>{ for(let k=0;k<40;k++){ room.enemies.filter(e=>!e.dead&&!e.hidden&&e.type!=='fx_timer').forEach(e=>{e.invuln=false;e.intangible=false;GAME.killEnemy(e);}); heal(); GAME.simulate(0.5); if(room.cleared) return k; } return -1; };
+  const camOk=()=>{ const C=GAME.Cam; return C.x>=-40&&C.x<=GAME.RW+40&&C.y>=-60&&C.y<=GAME.RH+70; };
+  const sizes={}; let botKills=0, spawns=0, entries=0;
+  for(const mids of [['segmentor','overseer'],['overseer','warden'],['warden','segmentor']]){
+    GAME.Floor.newRun({seed, skin: Q.get('skin')||'ranger', midBosses: mids}); bot();
+    for(let n=1;n<=4;n++){
+      if(n>1) GAME.Floor.enterFloor(n); heal();
+      const rooms=[...G.run.floor.rooms.values()]; let ok=0,tot=0;
+      if(mids[0]==='segmentor'){
+        // spawns: on reachable floor, away from doors, never inside a wall
+        for(const r of rooms){ sizes[r.cols+'x'+r.rows]=(sizes[r.cols+'x'+r.rows]||0)+1; if(r.type!=='normal') continue; GAME.useRoom(r);
+          for(const s of r.spawns){ spawns++; const tx=Math.floor((s.x-GAME.FL.x0)/64), ty=Math.floor((s.y-14-GAME.FL.y0)/64), inside=tx>=0&&ty>=0&&tx<r.cols&&ty<r.rows, c=inside?r.grid[ty][tx]:null; if(!inside||(c&&(GAME.TILES[c.type].solid||GAME.TILES[c.type].pit))) fails.push(`F${n} ${r.mapName}: ${s.type} spawns in a wall at ${tx},${ty}`); for(const d of Object.values(GAME.DOOR_POS)) if(Math.hypot(s.x-d.x,s.y-d.y)<150) fails.push(`F${n} ${r.mapName}: ${s.type} next to a door`); }
+          if(!r.spawns.length&&!r.cleared) fails.push(`F${n} ${r.mapName}: no enemies but not cleared`);
+        }
+        // every door of every room: walking in never starts you blocked
+        for(const r of rooms) for(const side of Object.keys(r.doors)){ const d=r.doors[side]; if(!d||!d.to||d.to.type==='boss') continue; const keep=d.to.spawns.slice(), clr=d.to.cleared; d.to.spawns=[]; d.to.cleared=true; G.mode='play'; GAME.enterRoom(r); GAME.enterRoom(d.to, side); entries++; if(GAME.blockedAt(G.player.x,G.player.y,0,G.player)) fails.push(`F${n} ${d.to.mapName||d.to.type}: entered from ${side} inside something`); if(!camOk()) fails.push(`F${n} camera off the room`); d.to.spawns=keep; d.to.cleared=clr; d.to.visited=false; }
+        for(const r of rooms){ r.visited=false; }
+      }
+      for(const r of rooms){ if(r.type==='boss') continue; G.mode='play'; GAME.enterRoom(r); tot++; const k0=G.run.kills; heal(); GAME.simulate(4); botKills+=G.run.kills-k0; killAll(r); if(r.cleared) ok++; else fails.push(`F${n} ${r.mapName||r.type} stuck: ${r.enemies.filter(e=>!e.dead).map(e=>e.type)}`); if(!camOk()) fails.push(`F${n} camera off ${r.mapName}`); }
+      const boss=rooms.find(r=>r.type==='boss'); G.mode='play'; GAME.enterRoom(boss); G.mode='play'; G.intro=null; heal(); GAME.simulate(5); const hp=GAME.bossHP(boss).map(h=>h.name+' '+Math.round(100*h.hp/h.max)+'%');
+      const bossIn=boss.enemies.filter(e=>e.boss&&!e.dead&&!e.hidden).every(e=>e.x>=GAME.FL.x0&&e.x<=GAME.FL.x1&&e.y>=GAME.FL.y0-80&&e.y<=GAME.FL.y1);
+      if(!bossIn) fails.push(`F${n} boss left the arena`);
+      killAll(boss); GAME.simulate(2.2); const exit=boss.props.find(p=>p.kind==='exit');
+      if(!exit||!boss.cleared) fails.push(`F${n} boss room: cleared=${boss.cleared} exit=${!!exit}`);
+      log.push(`${mids.join('+')} F${n}: ${ok}/${tot} rooms, boss after 5s = ${hp}, cleared=${boss.cleared}, exit=${!!exit}`);
+      if(n===4&&exit){ G.player.x=exit.x; G.player.y=exit.y; G.player.lockT=0; I.move=()=>[0,0]; GAME.simulate(1.4); log.push('end mode='+G.mode); if(G.mode!=='win') fails.push('no victory'); }
+    }
+  }
+  log.push(`bot kills while roaming: ${botKills} · spawns checked ${spawns} · door entries ${entries} · room sizes ${JSON.stringify(sizes)}`);
+  document.getElementById('out').textContent=JSON.stringify({pass:!fails.length&&!errs.length,fails:fails.slice(0,20),log,errs:errs.slice(0,8)});
+}
+</script></body></html>

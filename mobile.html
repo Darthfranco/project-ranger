@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ranger M">
+<meta name="theme-color" content="#060509">
+<title>PROJECT: RANGER · MOBILE</title>
+<style>
+  html,body{margin:0;height:100%;background:#060509;overflow:hidden}
+  body{position:relative}
+  canvas{display:block;image-rendering:auto;outline:none}
+  #load{position:fixed;inset:0;display:grid;place-items:center;color:#8f889b;font:13px ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div id="load">loading…</div>
+<canvas id="game" tabindex="0"></canvas>
+<script>
+/* PROJECT: RANGER · MOBILE — the second version: the same game, with new maps (bigger rooms
+   built for a camera that follows you) and a zoomed-in, full-screen camera made for phones.
+   Loads the shared art + game code, then swaps in src/mobile/floor.js (the maps) and adds
+   src/mobile/camera.js (camera, HUD placement) and src/mobile/touch.js (touch controls).
+   ?fresh skips the browser cache (handy while editing). Debug params match game.html. */
+(function(){
+  const fresh = new URLSearchParams(location.search).has('fresh') ? '?t=' + Date.now() : '';
+  const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++] + fresh; e.onload = next; e.onerror = () => { console.error('failed to load', e.src); next(); }; document.head.appendChild(e); }; next(); };
+  const a = document.createElement('script'); a.src = 'src/manifest.js' + fresh; a.onload = () => {
+    const g = document.createElement('script'); g.src = 'src/game/manifest.js' + fresh; g.onload = () => {
+      const game = GAME_SCRIPTS.map((f) => (f === 'game/floor.js' ? 'mobile/floor.js' : f)); // the new maps
+      load(ART_SCRIPTS.concat(game, ['mobile/camera.js', 'mobile/touch.js']), 'src/', () => { // camera + full-screen touch layer
+        document.getElementById('load').remove();
+        const cv = document.getElementById('game'); cv.focus();
+        GAME.boot(cv);
+        const q = new URLSearchParams(location.search);
+        if (q.has('dev') && GAME.Save) { const sv = GAME.Save.get(); sv.dev = q.get('dev') !== '0'; GAME.Save.set(sv); }
+        if (q.get('wins') && GAME.Save) { const sv = GAME.Save.get(); sv.winsBy = {}; q.get('wins').split(',').forEach((kv) => { const [k, v] = kv.split(':'); sv.winsBy[k] = +v; }); GAME.Save.set(sv); }
+        if (q.get('sv') && GAME.Save) { const sv = GAME.Save.get(); q.get('sv').split(',').forEach((kv) => { const [k, v] = kv.split(':'); sv[k] = +v; }); GAME.Save.set(sv); }
+        if (q.get('pick') && GAME.Characters) { GAME.UI.skinIdx = Math.max(0, GAME.Characters.list.indexOf(q.get('pick'))); GAME.G.settings.skin = GAME.Characters.list[GAME.UI.skinIdx]; GAME.UI.pickT = +(q.get('pickT') || 9); }
+        if (q.get('screen') === 'crew') { GAME.G.mode = 'crew'; GAME.UI.scrT = 9; }
+        if (q.get('screen') === 'howto') { GAME.UI.howto = true; GAME.UI.howT = 9; }
+        if (q.has('scrT')) GAME.UI.scrT = +q.get('scrT');
+        if (q.has('mx')) { GAME.Input.mx = +q.get('mx'); GAME.Input.my = +q.get('my'); }
+        if (q.get('seed') || q.has('go')) GAME.Floor.newRun({ seed: +q.get('seed') || undefined, midBosses: q.get('mid') ? q.get('mid').split(',') : undefined });
+        if (q.get('jump')) { const r = [...GAME.G.run.floor.rooms.values()].find((x) => x.type === q.get('jump')); if (q.get('floor')) GAME.Floor.enterFloor(+q.get('floor')); const r2 = [...GAME.G.run.floor.rooms.values()].find((x) => x.type === q.get('jump')) || r; GAME.useRoom(r2); GAME.G.player.x = GAME.RW / 2; GAME.G.player.y = GAME.FL.y1 - 70; GAME.G.mode = 'play'; GAME.enterRoom(r2); if (GAME.G.mode === 'intro') { if (q.has('intro')) GAME.G.intro.t = +q.get('intro') || 1.6; else { GAME.G.mode = 'play'; GAME.G.intro = null; } } GAME.G.player.lockT = 0; }
+        if (q.get('nextto')) { if (q.get('floor') && !q.get('jump')) GAME.Floor.enterFloor(+q.get('floor')); const fl = GAME.G.run.floor, want = q.get('nextto'); const r = [...fl.rooms.values()].find((x) => x.type !== want && Object.values(x.doors).some((d) => d && d.to && d.to.type === want && (q.get('locked') ? d.locked : true))); if (r) { r.cleared = true; GAME.G.mode = 'play'; GAME.enterRoom(r); GAME.G.mode = 'play'; GAME.G.player.lockT = 0; const sd = Object.keys(r.doors).find((k) => r.doors[k] && r.doors[k].to && r.doors[k].to.type === want); const dp = GAME.DOOR_POS[sd]; GAME.G.player.x = dp.x + (sd === 'left' ? 120 : sd === 'right' ? -120 : 0); GAME.G.player.y = dp.y + (sd === 'top' ? 130 : sd === 'bottom' ? -110 : 40); } }
+        if (q.get('items')) q.get('items').split(',').forEach((id) => { GAME.Player.give(id); GAME.G.player.lockT = 0; });
+        if (q.has('bot')) { const I = GAME.Input, G = GAME.G; I.move = () => { const t = G.t; return [Math.cos(t * 0.8) * 0.9, Math.sin(t * 1.1) * 0.6]; }; I.aim = () => { const p = G.player, e = GAME.nearestEnemy(p.x, p.y); if (!e) return q.get('aim') || null; const dx = e.x - p.x, dy = e.y - p.y; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; }; if (q.has('god')) GAME.G.player.hp = GAME.G.player.maxHp = 12; }
+        if (q.get('act')) { const n = +q.get('act'); for (let i = 0; i < n; i++) { GAME.G.player.lockT = 0; if (GAME.G.player.active) GAME.G.player.active.charge = GAME.G.player.active.max; GAME.Input.pressed.add(' '); GAME.simulate(0.6); } }
+        if (q.has('fire')) { const I = GAME.Input; I.move = () => [0, 0]; I.aim = () => q.get('fire') || 'right'; GAME.G.player.lockT = 0; }
+        if (q.get('sim')) GAME.simulate(+q.get('sim'));
+        if (q.get('end')) { if (q.get('ul')) GAME.G.run.unlocked = q.get('ul').split(','); if (q.get('end') === 'win') GAME.UI.showVictory(); else { GAME.G.run.deathBy = 'a spitter'; GAME.UI.showDeath(); } GAME.UI.t = 3; }
+        window.G = GAME.G;
+        // ?mapsheet=1: every map drawn whole on one contact sheet (tools/mapsheet.sh); &floor=N picks the theme, &enemies=1 adds camps
+        if (q.has('mapsheet')) { const names = GAME.Floor.LAYOUTS.concat(Object.values(GAME.Floor.ROOMS)).map((L) => L.name), k = +(q.get('k') || 0.5), cols = 4, cw = 1760 * k, ch = 1000 * k; const cv2 = document.createElement('canvas'); cv2.width = cw * cols; cv2.height = ch * Math.ceil(names.length / cols); const c2 = cv2.getContext('2d'); c2.fillStyle = '#060509'; c2.fillRect(0, 0, cv2.width, cv2.height); names.forEach((nm, i) => { const r = GAME.Floor.debugMap(nm, { enemies: q.has('enemies'), theme: q.get('theme') || undefined }); GAME.simulate(0.05); c2.save(); c2.translate((i % cols) * cw + 10, Math.floor(i / cols) * ch + 30 * k + 10); c2.scale(k, k); GAME.drawRoom(c2, r, true); c2.restore(); c2.fillStyle = '#ffd35a'; c2.font = `800 ${Math.round(26 * k)}px system-ui`; c2.fillText(`${nm}  ${r.cols}x${r.rows}`, (i % cols) * cw + 12, Math.floor(i / cols) * ch + 26 * k); }); const pre = document.createElement('pre'); pre.id = 'cap'; pre.textContent = cv2.toDataURL('image/png'); document.body.appendChild(pre); }
+        if (q.has('hit')) GAME.G.debugHit = true;
+        if (q.get('room')) GAME.Floor.debugMap(q.get('room'), { enemies: q.has('enemies') }); // ?room=<map name>[&enemies]: walk into a fresh copy of that map
+      });
+    }; document.head.appendChild(g);
+  }; document.head.appendChild(a);
+})();
+</script>
+</body>
+</html>

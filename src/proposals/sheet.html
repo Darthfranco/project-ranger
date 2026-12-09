@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Proposals · contact sheet</title>
+<!-- Contact sheet for the proposed content: every state of every new asset, frame by frame.
+     ?cat=enemies|bosses|maps  &id=enemy.phalanx  &scale=2  &frames=6  &elite=1  &live=1 (animate) -->
+<style>
+  html,body{margin:0;background:#16141b;color:#efe3c8;font:12px ui-monospace,Menlo,monospace}
+  h2{font:800 15px ui-rounded,system-ui;margin:14px 12px 4px;color:#f2dcb2}
+  .role{margin:0 12px 6px;color:#8f889b;max-width:900px}
+  canvas{display:block;margin:0 12px 10px}
+</style></head><body>
+<div id="out"></div>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('load fail', e.src); next(); }; document.head.appendChild(e); }; next(); };
+  const s0 = document.createElement('script'); s0.src = '../manifest.js'; s0.onload = () => {
+    load(ART_SCRIPTS.concat(['proposals/kit.js', 'proposals/art_enemies.js', 'proposals/art_bosses.js', 'proposals/art_maps.js', 'proposals/art_rimemaw.js', 'proposals/art_queen.js']), '../', run);
+  }; document.head.appendChild(s0);
+  function run() {
+    const ART = window.ART, K = ART.NEXT, D = ART.D;
+    const cat = q.get('cat') || 'enemies', scale = +(q.get('scale') || 2), nF = +(q.get('frames') || 6), only = q.get('id');
+    const list = (cat === 'bosses' ? K.bosses : cat === 'maps' ? ART.assets.filter((a) => a.proposal && a.cat === 'rooms').map((a) => ({ art: a.id })) : cat === 'rooms' ? [] : K.enemies).filter((e) => !only || e.art === only);
+    const out = document.getElementById('out');
+    const rooms = [];
+    if (cat === 'rooms') Object.keys(K.MAPS).filter((id) => !only || id === only).forEach((id) => {
+      const h = document.createElement('h2'); h.textContent = K.MAPS[id].name + '  ·  ' + id; out.appendChild(h);
+      const r = document.createElement('div'); r.className = 'role'; r.textContent = K.MAPS[id].blurb; out.appendChild(r);
+      const cv = document.createElement('canvas'); cv.width = 960 * scale; cv.height = 576 * scale; out.appendChild(cv); rooms.push({ cv, id });
+    });
+    const cells = [];
+    list.forEach((e) => {
+      const a = ART.byId[e.art]; if (!a) return;
+      const h = document.createElement('h2'); h.textContent = `${a.name}  ·  ${a.id}`; out.appendChild(h);
+      const r = document.createElement('div'); r.className = 'role'; r.textContent = a.role; out.appendChild(r);
+      const [x0, y0, x1, y1] = a.box, W = (x1 - x0) * scale, H = (y1 - y0) * scale;
+      (e.states || Object.keys(a.states)).forEach((st) => {
+        const def = a.states[st]; if (!def) return;
+        const dirs = def.dirs ? (def.dirList || ['down']) : [null];
+        dirs.forEach((dir) => {
+          const cv = document.createElement('canvas'); cv.width = W * nF + 90; cv.height = H + 4; out.appendChild(cv);
+          cells.push({ cv, a, e, st, dir, W, H, x0, y0 });
+        });
+      });
+    });
+    function draw(time) {
+      for (const rm of rooms) { const c = rm.cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, 0, 0); K.drawMapPreview(c, rm.id, time + (+(q.get('t') || 0))); }
+      for (const cell of cells) {
+        const { cv, a, e, st, dir, W, H, x0, y0 } = cell, c = cv.getContext('2d'), def = a.states[st];
+        c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+        c.fillStyle = '#2b2830'; c.fillRect(90, 0, cv.width - 90, cv.height);
+        c.fillStyle = '#8f889b'; c.font = '11px ui-monospace,Menlo'; c.fillText(st + (dir ? ' ' + dir : ''), 4, H / 2);
+        for (let f = 0; f < nF; f++) {
+          const t = q.get('live') ? time + f * 0.13 : ART.frameTime(def, f, nF);
+          const extra = Object.assign({ dir: dir || 'down', variant: q.get('elite') ? 1 : 0, time: t }, e.extra ? e.extra(t) : {});
+          const s = ART.makeState(a, st, t, extra);
+          c.save(); c.translate(90 + f * W, 2); c.strokeStyle = '#3a3640'; c.strokeRect(0, 0, W, H);
+          c.beginPath(); c.moveTo(-x0 * scale - 6, -y0 * scale); c.lineTo(-x0 * scale + 6, -y0 * scale); c.strokeStyle = '#4a4552'; c.stroke();
+          ART.draw(c, a, s, -x0 * scale, -y0 * scale, scale);
+          c.restore();
+        }
+      }
+    }
+    if (q.get('live')) { const loop = (ms) => { draw(ms / 1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } else draw(0);
+    document.title = 'done';
+  }
+})();
+</script></body></html>

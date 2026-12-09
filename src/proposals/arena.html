@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Proposals · Arena</title>
+<!-- Special test games for the proposed maps / bosses / enemies. See arena.js for the URL options. -->
+<style>html,body{margin:0;height:100%;background:#060509;display:grid;place-items:center;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="game"></canvas>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('load fail', e.src); next(); }; document.head.appendChild(e); }; next(); };
+  const s = document.createElement('script'); s.src = '../manifest.js'; s.onload = () => {
+    const g = document.createElement('script'); g.src = '../game/manifest.js'; g.onload = () => {
+      const scripts = ART_SCRIPTS.concat(['proposals/kit.js', 'proposals/art_enemies.js', 'proposals/art_bosses.js', 'proposals/art_maps.js', 'proposals/art_rimemaw.js', 'proposals/art_queen.js'])
+        .concat(GAME_SCRIPTS.filter((f) => !/ui\.js|floor\.js/.test(f)).map((f) => 'game/' + f.replace(/^game\//, '')))
+        .concat(['proposals/game_maps.js', 'proposals/game_enemies.js', 'proposals/game_bosses.js', 'proposals/game_queen.js', 'proposals/arena.js']);
+      load(scripts, '../', () => {
+        const A = GAME.NEXT.Arena;
+        GAME.UI = { step: (dt) => { A.tick(dt); return !A.paused; }, drawHud: (c) => A.drawHud(c), drawTitle: () => {}, init: () => {}, banner: () => {}, showDeath: () => A.showDeath() };
+        GAME.boot(document.getElementById('game'));
+        A.start(document.getElementById('game'), q);
+        window.ARENA = { G: GAME.G, GAME, A };
+      });
+    }; document.head.appendChild(g);
+  }; document.head.appendChild(s);
+})();
+</script></body></html>

@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="o"></pre>
+<script>
+(function(){const base='../src/';const s=document.createElement('script');s.src=base+'manifest.js';s.onload=()=>{let i=0;const next=()=>{if(i>=ART_SCRIPTS.length)return dump();const e=document.createElement('script');e.src=base+ART_SCRIPTS[i++];e.onload=next;e.onerror=next;document.head.appendChild(e);};next();};document.head.appendChild(s);})();
+function dump(){const out={};for(const a of ART.assets){const st={};for(const [k,v] of Object.entries(a.states))st[k]=[v.dur,v.loop?1:0,v.dirs?1:0];const o={cat:a.cat,name:a.name,box:a.box,states:st};if(a.kind)o.kind=a.kind;if(a.effect)o.effect=a.effect;if(a.variants)o.variants=a.variants;if(a.variantNames)o.variantNames=a.variantNames;out[a.id]=o;}
+document.getElementById('o').textContent=JSON.stringify({assets:out,scenes:ART.scenes.map(s=>s.id),apis:{ROOMS:Object.keys(ART.ROOMS||{}),FX:Object.keys(ART.FX||{}),HUD:Object.keys(ART.HUD||{}),HERO:Object.keys(ART.HERO||{}),BOSS_KIT:Object.keys(ART.BOSS_KIT||{})}});}
+</script></body></html>

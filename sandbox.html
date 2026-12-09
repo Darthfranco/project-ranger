@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROJECT: RANGER — Sandbox Room</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0a0e;color:#efe3c8;font:12px/1.4 ui-monospace,Menlo,monospace;overflow:hidden}
+  .top{height:46px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #24222b;white-space:nowrap;overflow:hidden}
+  .top b{font:900 15px ui-rounded,system-ui;color:#f2dcb2;letter-spacing:.02em}
+  .top a{color:#f4a922;text-decoration:none}
+  kbd{background:#1c1b22;border:1px solid #34313d;border-bottom-width:2px;border-radius:5px;padding:0 5px;color:#efe3c8}
+  .k{color:#8f889b}
+  .wrap{display:grid;place-items:center;height:calc(100% - 46px)}
+  canvas{display:block;border-radius:6px;box-shadow:0 30px 80px -30px #000}
+</style>
+<script src="src/sandbox/sandbox.js"></script>
+</head>
+<body>
+<div class="top"><b>SANDBOX</b>
+  <span class="k"><kbd>WASD</kbd> move</span><span class="k"><kbd>←↑→↓</kbd> shoot</span><span class="k"><kbd>E</kbd> grenade</span><span class="k"><kbd>Space</kbd> active</span>
+  <span class="k"><kbd>J</kbd> jetpack</span><span class="k"><kbd>1-4</kbd> floor</span><span class="k"><kbd>H</kbd> hurt <kbd>K</kbd> die <kbd>F</kbd> revive <kbd>R</kbd> reset</span>
+  <a href="index.html">← Art Bible</a></div>
+<div class="wrap"><canvas id="game"></canvas></div>
+</body>
+</html>

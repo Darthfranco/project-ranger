@@ -1,0 +1,4956 @@
+{
+"assets": {
+"hero.ranger": {
+"cat": "hero",
+"name": "Ranger",
+"box": [
+-96,
+-104,
+50,
+12
+],
+"states": {
+"idle": [
+2.4,
+1,
+1
+],
+"walk": [
+0.56,
+1,
+1
+],
+"shoot": [
+0.34,
+1,
+1
+],
+"walk_shoot": [
+0.56,
+1,
+1
+],
+"hurt": [
+0.6,
+0,
+0
+],
+"death": [
+2.4,
+0,
+0
+],
+"pickup": [
+1.6,
+0,
+0
+],
+"teleport_in": [
+0.9,
+0,
+0
+],
+"teleport_out": [
+0.9,
+0,
+0
+],
+"fall": [
+1.1,
+0,
+0
+],
+"victory": [
+1,
+1,
+0
+],
+"fly": [
+0.8,
+1,
+1
+],
+"place_bomb": [
+0.6,
+0,
+0
+],
+"use_item": [
+0.9,
+0,
+0
+],
+"low_hp": [
+1.6,
+1,
+0
+],
+"sad": [
+2,
+1,
+0
+]
+}
+},
+"hero.faces": {
+"cat": "hero",
+"name": "Visor Expressions",
+"box": [
+-24,
+-38,
+24,
+4
+],
+"states": {
+"normal": [
+1.6,
+1,
+0
+],
+"blink": [
+1.6,
+1,
+0
+],
+"focus": [
+1.6,
+1,
+0
+],
+"happy": [
+1.6,
+1,
+0
+],
+"hurt": [
+1.6,
+1,
+0
+],
+"dead": [
+1.6,
+1,
+0
+],
+"dizzy": [
+1.6,
+1,
+0
+],
+"sad": [
+1.6,
+1,
+0
+],
+"shock": [
+1.6,
+1,
+0
+],
+"angry": [
+1.6,
+1,
+0
+],
+"tired": [
+1.6,
+1,
+0
+],
+"love": [
+1.6,
+1,
+0
+],
+"wink": [
+1.6,
+1,
+0
+]
+}
+},
+"hero.turnaround": {
+"cat": "hero",
+"name": "Turnaround",
+"box": [
+-150,
+-72,
+150,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+]
+}
+},
+"enemy.buzzlet": {
+"cat": "enemies",
+"name": "Buzzlet",
+"box": [
+-34,
+-50,
+34,
+16
+],
+"states": {
+"idle": [
+0.5,
+1,
+0
+],
+"move": [
+0.4,
+1,
+1
+],
+"attack": [
+0.7,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.6,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.stinger": {
+"cat": "enemies",
+"name": "Stinger",
+"box": [
+-48,
+-58,
+48,
+18
+],
+"states": {
+"idle": [
+0.6,
+1,
+1
+],
+"move": [
+0.4,
+1,
+1
+],
+"attack": [
+1,
+0,
+1
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.spitter": {
+"cat": "enemies",
+"name": "Spitter",
+"box": [
+-40,
+-62,
+40,
+44
+],
+"states": {
+"idle": [
+1.2,
+1,
+0
+],
+"move": [
+0.9,
+1,
+1
+],
+"attack": [
+1,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.shambler": {
+"cat": "enemies",
+"name": "Shambler",
+"box": [
+-48,
+-70,
+48,
+22
+],
+"states": {
+"idle": [
+1.6,
+1,
+1
+],
+"move": [
+0.9,
+1,
+1
+],
+"attack": [
+0.9,
+0,
+1
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.polyp": {
+"cat": "enemies",
+"name": "Polyp",
+"box": [
+-70,
+-100,
+70,
+40
+],
+"states": {
+"idle": [
+1.8,
+1,
+0
+],
+"move": [
+0.8,
+0,
+0
+],
+"attack": [
+1.1,
+0,
+1
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.gloop": {
+"cat": "enemies",
+"name": "Gloop",
+"box": [
+-72,
+-84,
+72,
+52
+],
+"states": {
+"idle": [
+1.2,
+1,
+0
+],
+"move": [
+0.8,
+1,
+0
+],
+"attack": [
+1,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.larva": {
+"cat": "enemies",
+"name": "Larva",
+"box": [
+-52,
+-56,
+52,
+16
+],
+"states": {
+"idle": [
+1.4,
+1,
+1
+],
+"move": [
+0.7,
+1,
+1
+],
+"attack": [
+1,
+0,
+1
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.skitter": {
+"cat": "enemies",
+"name": "Skitter",
+"box": [
+-40,
+-52,
+40,
+16
+],
+"states": {
+"idle": [
+1,
+1,
+0
+],
+"move": [
+0.32,
+1,
+0
+],
+"attack": [
+0.8,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.leaper": {
+"cat": "enemies",
+"name": "Leaper",
+"box": [
+-58,
+-100,
+58,
+30
+],
+"states": {
+"idle": [
+1.4,
+1,
+0
+],
+"move": [
+0.7,
+1,
+0
+],
+"attack": [
+1.4,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.shellback": {
+"cat": "enemies",
+"name": "Shellback",
+"box": [
+-48,
+-56,
+48,
+60
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+1.4,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+],
+"closed": [
+1.2,
+1,
+0
+],
+"open": [
+1.2,
+1,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.broodsac": {
+"cat": "enemies",
+"name": "Broodsac",
+"box": [
+-60,
+-84,
+60,
+26
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"move": [
+1,
+1,
+0
+],
+"attack": [
+1.2,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.9,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.volatile": {
+"cat": "enemies",
+"name": "Volatile",
+"box": [
+-74,
+-104,
+74,
+38
+],
+"states": {
+"idle": [
+0.8,
+1,
+0
+],
+"move": [
+0.6,
+1,
+1
+],
+"attack": [
+1,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+1,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.burrower": {
+"cat": "enemies",
+"name": "Burrower",
+"box": [
+-66,
+-104,
+66,
+28
+],
+"states": {
+"idle": [
+1.4,
+1,
+0
+],
+"move": [
+0.7,
+1,
+0
+],
+"attack": [
+1,
+0,
+0
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+0.7,
+0,
+0
+],
+"emerge": [
+0.7,
+0,
+0
+],
+"submerge": [
+0.6,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"enemy.husk": {
+"cat": "enemies",
+"name": "Husk",
+"box": [
+-48,
+-84,
+100,
+24
+],
+"states": {
+"idle": [
+2,
+1,
+1
+],
+"move": [
+1.1,
+1,
+1
+],
+"attack": [
+1,
+0,
+1
+],
+"hurt": [
+0.25,
+0,
+0
+],
+"death": [
+1.6,
+0,
+0
+]
+},
+"variants": [
+"Base",
+"Elite"
+]
+},
+"boss.gorger": {
+"cat": "bosses",
+"name": "The Gorger",
+"box": [
+-170,
+-300,
+170,
+136
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"move": [
+1.1,
+1,
+0
+],
+"attack_a": [
+1.8,
+0,
+0
+],
+"attack_b": [
+2.2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+1,
+1,
+0
+],
+"death": [
+2.6,
+0,
+0
+]
+}
+},
+"boss.hive_matriarch": {
+"cat": "bosses",
+"name": "Hive Matriarch",
+"box": [
+-170,
+-250,
+170,
+60
+],
+"states": {
+"idle": [
+1.2,
+1,
+0
+],
+"move": [
+0.9,
+1,
+0
+],
+"attack_a": [
+1.6,
+0,
+0
+],
+"attack_b": [
+1.6,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+1,
+1,
+0
+],
+"death": [
+2.4,
+0,
+0
+]
+}
+},
+"boss.segmentor": {
+"cat": "bosses",
+"name": "Segmentor (head)",
+"box": [
+-140,
+-170,
+140,
+140
+],
+"states": {
+"idle": [
+1.4,
+1,
+0
+],
+"move": [
+0.7,
+1,
+1
+],
+"attack_a": [
+1.4,
+0,
+0
+],
+"attack_b": [
+2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"death": [
+1.8,
+0,
+0
+]
+}
+},
+"boss.segmentor_body": {
+"cat": "bosses",
+"name": "Segmentor (segment)",
+"box": [
+-130,
+-170,
+130,
+120
+],
+"states": {
+"idle": [
+1.4,
+1,
+0
+],
+"move": [
+0.7,
+1,
+1
+],
+"attack_a": [
+1.4,
+0,
+0
+],
+"attack_b": [
+2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"death": [
+1.8,
+0,
+0
+]
+}
+},
+"boss.segmentor_tail": {
+"cat": "bosses",
+"name": "Segmentor (tail)",
+"box": [
+-130,
+-230,
+130,
+120
+],
+"states": {
+"idle": [
+1.4,
+1,
+0
+],
+"move": [
+0.7,
+1,
+1
+],
+"attack_a": [
+1.4,
+0,
+0
+],
+"attack_b": [
+2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"death": [
+1.8,
+0,
+0
+]
+}
+},
+"boss.segmentor_chain": {
+"cat": "bosses",
+"name": "Segmentor (assembled)",
+"box": [
+-280,
+-130,
+260,
+60
+],
+"states": {
+"move": [
+1.4,
+1,
+0
+]
+}
+},
+"boss.overseer": {
+"cat": "bosses",
+"name": "The Overseer",
+"box": [
+-205,
+-245,
+205,
+100
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"move": [
+1.2,
+1,
+0
+],
+"attack_a": [
+1.8,
+0,
+0
+],
+"attack_b": [
+2.2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+1,
+1,
+0
+],
+"death": [
+2.6,
+0,
+0
+]
+}
+},
+"boss.warden": {
+"cat": "bosses",
+"name": "Warden Unit W7",
+"box": [
+-170,
+-215,
+190,
+70
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"move": [
+0.9,
+1,
+0
+],
+"attack_a": [
+1.8,
+0,
+0
+],
+"attack_b": [
+1.4,
+0,
+0
+],
+"deploy": [
+1.6,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+1,
+1,
+0
+],
+"death": [
+2.6,
+0,
+0
+]
+}
+},
+"boss.brood_queen": {
+"cat": "bosses",
+"name": "The Brood Queen",
+"box": [
+-270,
+-440,
+270,
+70
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+2,
+1,
+0
+],
+"attack_a": [
+2.4,
+0,
+0
+],
+"attack_b": [
+2.2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+1.2,
+1,
+0
+],
+"death": [
+3.2,
+0,
+0
+]
+}
+},
+"boss.brood_claw": {
+"cat": "bosses",
+"name": "Brood Claw",
+"box": [
+-130,
+-420,
+130,
+60
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"move": [
+1.6,
+1,
+0
+],
+"attack_a": [
+1.6,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"death": [
+1.8,
+0,
+0
+]
+}
+},
+"boss.hive_heart": {
+"cat": "bosses",
+"name": "Hive Heart",
+"box": [
+-210,
+-250,
+210,
+120
+],
+"states": {
+"idle": [
+1,
+1,
+0
+],
+"attack_a": [
+1.6,
+0,
+0
+],
+"attack_b": [
+2,
+0,
+0
+],
+"hurt": [
+0.5,
+0,
+0
+],
+"enrage": [
+0.6,
+1,
+0
+],
+"death": [
+2.8,
+0,
+0
+]
+}
+},
+"item.overclock": {
+"cat": "items",
+"name": "Overclock Chip",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Fire rate up"
+},
+"item.hollow_point": {
+"cat": "items",
+"name": "Hollow-Point Mag",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Damage up"
+},
+"item.servo_boots": {
+"cat": "items",
+"name": "Servo Greaves",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Speed up"
+},
+"item.long_barrel": {
+"cat": "items",
+"name": "Long Barrel",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Range + shot speed up"
+},
+"item.ration": {
+"cat": "items",
+"name": "Field Ration",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "+1 max health"
+},
+"item.nebula_fizz": {
+"cat": "items",
+"name": "Nebula Fizz",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Speed + fire rate up"
+},
+"item.mutagen": {
+"cat": "items",
+"name": "Mutagen Vial",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "All stats up"
+},
+"item.heavy_plating": {
+"cat": "items",
+"name": "Heavy Plating",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "+2 health, speed down"
+},
+"item.lucky_chip": {
+"cat": "items",
+"name": "Lucky Chip",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Luck up"
+},
+"item.adrenal": {
+"cat": "items",
+"name": "Adrenal Gland",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Hurt = damage up"
+},
+"item.tri_barrel": {
+"cat": "items",
+"name": "Tri-Barrel",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Triple shot"
+},
+"item.quad_array": {
+"cat": "items",
+"name": "Quad Array",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Quad shot"
+},
+"item.seeker": {
+"cat": "items",
+"name": "Seeker Module",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Homing shots"
+},
+"item.ricochet": {
+"cat": "items",
+"name": "Ricochet Rounds",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Bouncing shots"
+},
+"item.piercer": {
+"cat": "items",
+"name": "Piercer Tips",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Piercing shots"
+},
+"item.plasma_lance": {
+"cat": "items",
+"name": "Plasma Lance",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Continuous laser"
+},
+"item.charge_coil": {
+"cat": "items",
+"name": "Charge Coil",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Charged mega beam"
+},
+"item.rocket_pod": {
+"cat": "items",
+"name": "Rocket Pod",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Explosive rockets"
+},
+"item.orbital_uplink": {
+"cat": "items",
+"name": "Orbital Uplink",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Targeted strikes"
+},
+"item.gyro_ring": {
+"cat": "items",
+"name": "Gyro Ring",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Orbiting shots"
+},
+"item.cryo": {
+"cat": "items",
+"name": "Cryo Rounds",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Freezing shots"
+},
+"item.toxin": {
+"cat": "items",
+"name": "Toxin Rounds",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Poison shots"
+},
+"item.incendiary": {
+"cat": "items",
+"name": "Incendiary Rounds",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Burning shots"
+},
+"item.arc_coil": {
+"cat": "items",
+"name": "Arc Coil",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Chain lightning"
+},
+"item.splitter": {
+"cat": "items",
+"name": "Splitter Shells",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Shots split on hit"
+},
+"item.mega_slug": {
+"cat": "items",
+"name": "Mega Slug",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Huge slow shots"
+},
+"item.wave_emitter": {
+"cat": "items",
+"name": "Wave Emitter",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Wavy shots"
+},
+"item.phase_rounds": {
+"cat": "items",
+"name": "Phase Rounds",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Shots pass walls"
+},
+"item.ring_projector": {
+"cat": "items",
+"name": "Ring Projector",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Laser rings"
+},
+"item.arc_blade": {
+"cat": "items",
+"name": "Arc Blade",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Boomerang blade"
+},
+"item.flak_choke": {
+"cat": "items",
+"name": "Flak Choke",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Shotgun burst"
+},
+"item.aegis": {
+"cat": "items",
+"name": "Aegis Projector",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Block 1 hit per room"
+},
+"item.jump_jets": {
+"cat": "items",
+"name": "Jump Jets",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Flight"
+},
+"item.mag_gauntlet": {
+"cat": "items",
+"name": "Mag Gauntlet",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Pickup magnet"
+},
+"item.scanner_visor": {
+"cat": "items",
+"name": "Scanner Visor",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Map revealed"
+},
+"item.quartermaster_card": {
+"cat": "items",
+"name": "Quartermaster Card",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Shop discount"
+},
+"item.cluster_charges": {
+"cat": "items",
+"name": "Cluster Charges",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Grenades split"
+},
+"item.sticky_charges": {
+"cat": "items",
+"name": "Sticky Charges",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Grenades stick"
+},
+"item.nano_repair": {
+"cat": "items",
+"name": "Nano Repair",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "passive",
+"effect": "Slow regen"
+},
+"item.reroll_matrix": {
+"cat": "items",
+"name": "Reroll Matrix",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Reroll items"
+},
+"item.recall_beacon": {
+"cat": "items",
+"name": "Recall Beacon",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Teleport"
+},
+"item.combat_stim": {
+"cat": "items",
+"name": "Combat Stim",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Temp damage up"
+},
+"item.emp_burst": {
+"cat": "items",
+"name": "EMP Burst",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Damage all enemies"
+},
+"item.holo_decoy": {
+"cat": "items",
+"name": "Holo Decoy",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Decoy"
+},
+"item.chrono_dilator": {
+"cat": "items",
+"name": "Chrono Dilator",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Slow time"
+},
+"item.supply_beacon": {
+"cat": "items",
+"name": "Supply Beacon",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Spawn pickups"
+},
+"item.scrap_converter": {
+"cat": "items",
+"name": "Scrap Converter",
+"box": [
+-34,
+-36,
+34,
+36
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+},
+"kind": "active",
+"effect": "Items to pickups"
+},
+"familiar.scout_drone": {
+"cat": "items",
+"name": "Scout Drone",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Shooting buddy"
+},
+"familiar.guardian_orb": {
+"cat": "items",
+"name": "Guardian Orb",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Orbital shield"
+},
+"familiar.turret_bud": {
+"cat": "items",
+"name": "Turret Bud",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Turret buddy"
+},
+"familiar.nibbles": {
+"cat": "items",
+"name": "Nibbles",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Chomping buddy"
+},
+"familiar.laser_wisp": {
+"cat": "items",
+"name": "Laser Wisp",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Laser buddy"
+},
+"familiar.patch": {
+"cat": "items",
+"name": "Patch",
+"box": [
+-30,
+-56,
+30,
+10
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+],
+"move": [
+0.6,
+1,
+0
+],
+"attack": [
+0.6,
+1,
+0
+]
+},
+"kind": "familiar",
+"effect": "Healing buddy"
+},
+"pickup.health": {
+"cat": "pickups",
+"name": "Med Heart",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.health_half": {
+"cat": "pickups",
+"name": "Med Heart (half)",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.shield": {
+"cat": "pickups",
+"name": "Shield Cell",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.shield_half": {
+"cat": "pickups",
+"name": "Shield Cell (half)",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.overcharge": {
+"cat": "pickups",
+"name": "Overcharge Heart",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.credit_1": {
+"cat": "pickups",
+"name": "Credit Chip",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.credit_5": {
+"cat": "pickups",
+"name": "Credit Bar x5",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.credit_10": {
+"cat": "pickups",
+"name": "Credit Core x10",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.grenade": {
+"cat": "pickups",
+"name": "Grenade",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.grenade_pair": {
+"cat": "pickups",
+"name": "Grenade Pair",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.keycard": {
+"cat": "pickups",
+"name": "Keycard",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.keycard_ring": {
+"cat": "pickups",
+"name": "Keycard Ring",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.battery": {
+"cat": "pickups",
+"name": "Power Cell",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+}
+},
+"pickup.data_shard": {
+"cat": "pickups",
+"name": "Data Shard",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+},
+"variants": 4,
+"variantNames": [
+"Eye",
+"Star",
+"Tower",
+"Wave"
+]
+},
+"pickup.stim_capsule": {
+"cat": "pickups",
+"name": "Stim Capsule",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+},
+"variants": 6,
+"variantNames": [
+"Red/Cream",
+"Blue/White",
+"Green/Yellow",
+"Violet/Orange",
+"Pink/Teal",
+"Black/Gold"
+]
+},
+"pickup.salvage": {
+"cat": "pickups",
+"name": "Salvage",
+"box": [
+-32,
+-60,
+32,
+28
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"spawn": [
+0.6,
+0,
+0
+],
+"collect": [
+0.45,
+0,
+0
+]
+},
+"variants": 4,
+"variantNames": [
+"Dog Tag",
+"Hive Fang",
+"Bent Spanner",
+"Space Duck"
+]
+},
+"pickup.chest_supply": {
+"cat": "pickups",
+"name": "Supply Crate",
+"box": [
+-36,
+-56,
+36,
+30
+],
+"states": {
+"closed": [
+2,
+1,
+0
+],
+"opening": [
+0.8,
+0,
+0
+],
+"open": [
+1.6,
+1,
+0
+]
+}
+},
+"pickup.chest_locked": {
+"cat": "pickups",
+"name": "Locked Crate",
+"box": [
+-36,
+-56,
+36,
+30
+],
+"states": {
+"closed": [
+2,
+1,
+0
+],
+"opening": [
+0.8,
+0,
+0
+],
+"open": [
+1.6,
+1,
+0
+]
+}
+},
+"pickup.chest_gold": {
+"cat": "pickups",
+"name": "Gilded Crate",
+"box": [
+-36,
+-56,
+36,
+30
+],
+"states": {
+"closed": [
+2,
+1,
+0
+],
+"opening": [
+0.8,
+0,
+0
+],
+"open": [
+1.6,
+1,
+0
+]
+}
+},
+"pickup.chest_hive": {
+"cat": "pickups",
+"name": "Hive Pod",
+"box": [
+-36,
+-56,
+36,
+30
+],
+"states": {
+"closed": [
+2,
+1,
+0
+],
+"opening": [
+0.8,
+0,
+0
+],
+"open": [
+1.6,
+1,
+0
+]
+}
+},
+"tile.hangar.floor": {
+"cat": "rooms",
+"name": "Hangar Deck \u00b7 Floor",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"plain": [
+2.4,
+1,
+0
+],
+"grate": [
+2.4,
+1,
+0
+],
+"scuffed": [
+2.4,
+1,
+0
+],
+"hazard": [
+2.4,
+1,
+0
+],
+"split": [
+2.4,
+1,
+0
+],
+"stain": [
+2.4,
+1,
+0
+],
+"arrow": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.hangar.decal": {
+"cat": "rooms",
+"name": "Hangar Deck \u00b7 Floor Decals",
+"box": [
+0,
+0,
+128,
+128
+],
+"states": {
+"markings": [
+2.4,
+1,
+0
+],
+"cables": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.hangar.wall": {
+"cat": "rooms",
+"name": "Hangar Deck \u00b7 Walls",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"top": [
+2.4,
+1,
+0
+],
+"corner": [
+2.4,
+1,
+0
+],
+"side": [
+2.4,
+1,
+0
+],
+"bottom": [
+2.4,
+1,
+0
+],
+"door": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.mines.floor": {
+"cat": "rooms",
+"name": "Mining Shafts \u00b7 Floor",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"ground": [
+2.4,
+1,
+0
+],
+"cracked": [
+2.4,
+1,
+0
+],
+"slab": [
+2.4,
+1,
+0
+],
+"ore": [
+2.4,
+1,
+0
+],
+"puddle": [
+2.4,
+1,
+0
+],
+"gravel": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.mines.decal": {
+"cat": "rooms",
+"name": "Mining Shafts \u00b7 Floor Decals",
+"box": [
+0,
+0,
+128,
+128
+],
+"states": {
+"rails": [
+2.4,
+1,
+0
+],
+"cracks": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.mines.wall": {
+"cat": "rooms",
+"name": "Mining Shafts \u00b7 Walls",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"top": [
+2.4,
+1,
+0
+],
+"corner": [
+2.4,
+1,
+0
+],
+"side": [
+2.4,
+1,
+0
+],
+"bottom": [
+2.4,
+1,
+0
+],
+"door": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.reactor.floor": {
+"cat": "rooms",
+"name": "Reactor Core \u00b7 Floor",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"plate": [
+2.4,
+1,
+0
+],
+"conduit": [
+2.4,
+1,
+0
+],
+"hexgrate": [
+2.4,
+1,
+0
+],
+"fan": [
+2.4,
+1,
+0
+],
+"inset": [
+2.4,
+1,
+0
+],
+"warning": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.reactor.decal": {
+"cat": "rooms",
+"name": "Reactor Core \u00b7 Floor Decals",
+"box": [
+0,
+0,
+128,
+128
+],
+"states": {
+"conduit": [
+2.4,
+1,
+0
+],
+"ring": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.reactor.wall": {
+"cat": "rooms",
+"name": "Reactor Core \u00b7 Walls",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"top": [
+2.4,
+1,
+0
+],
+"corner": [
+2.4,
+1,
+0
+],
+"side": [
+2.4,
+1,
+0
+],
+"bottom": [
+2.4,
+1,
+0
+],
+"door": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.hive.floor": {
+"cat": "rooms",
+"name": "The Hive \u00b7 Floor",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"flesh": [
+2.4,
+1,
+0
+],
+"bumps": [
+2.4,
+1,
+0
+],
+"pores": [
+2.4,
+1,
+0
+],
+"membrane": [
+2.4,
+1,
+0
+],
+"overgrown": [
+2.4,
+1,
+0
+],
+"remains": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.hive.decal": {
+"cat": "rooms",
+"name": "The Hive \u00b7 Floor Decals",
+"box": [
+0,
+0,
+128,
+128
+],
+"states": {
+"creep": [
+2.4,
+1,
+0
+],
+"veins": [
+2.4,
+1,
+0
+]
+}
+},
+"tile.hive.wall": {
+"cat": "rooms",
+"name": "The Hive \u00b7 Walls",
+"box": [
+0,
+0,
+64,
+64
+],
+"states": {
+"top": [
+2.4,
+1,
+0
+],
+"corner": [
+2.4,
+1,
+0
+],
+"side": [
+2.4,
+1,
+0
+],
+"bottom": [
+2.4,
+1,
+0
+],
+"door": [
+2.4,
+1,
+0
+]
+}
+},
+"door.normal": {
+"cat": "rooms",
+"name": "Standard Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.treasure": {
+"cat": "rooms",
+"name": "Treasure Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.boss": {
+"cat": "rooms",
+"name": "Boss Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.shop": {
+"cat": "rooms",
+"name": "Shop Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.secret_crack": {
+"cat": "rooms",
+"name": "Secret Wall",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.locked_keycard": {
+"cat": "rooms",
+"name": "Keycard Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.9,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"door.challenge": {
+"cat": "rooms",
+"name": "Ambush Door",
+"box": [
+-66,
+-66,
+66,
+66
+],
+"states": {
+"closed": [
+1.6,
+1,
+1
+],
+"opening": [
+0.6,
+0,
+1
+],
+"open": [
+1.6,
+1,
+1
+],
+"closing": [
+0.5,
+0,
+1
+]
+}
+},
+"obstacle.supply_crate": {
+"cat": "rooms",
+"name": "Supply Crate",
+"box": [
+-72,
+-84,
+72,
+26
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"break": [
+0.75,
+0,
+0
+],
+"broken": [
+2,
+1,
+0
+],
+"idle_b": [
+2,
+1,
+0
+],
+"idle_c": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.heavy_crate": {
+"cat": "rooms",
+"name": "Reinforced Crate",
+"box": [
+-74,
+-92,
+74,
+26
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"break": [
+0.75,
+0,
+0
+],
+"broken": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.metal_block": {
+"cat": "rooms",
+"name": "Bulkhead Block",
+"box": [
+-34,
+-62,
+34,
+10
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.egg_cluster": {
+"cat": "rooms",
+"name": "Hive Egg Cluster",
+"box": [
+-40,
+-44,
+40,
+14
+],
+"states": {
+"idle": [
+2.6,
+1,
+0
+],
+"stage1": [
+2.6,
+1,
+0
+],
+"stage2": [
+2.6,
+1,
+0
+],
+"stage3": [
+2.6,
+1,
+0
+],
+"hit": [
+0.35,
+0,
+0
+],
+"burst": [
+0.7,
+0,
+0
+]
+}
+},
+"obstacle.plasma_vent": {
+"cat": "rooms",
+"name": "Plasma Vent",
+"box": [
+-34,
+-78,
+34,
+10
+],
+"states": {
+"lit": [
+0.6,
+1,
+0
+],
+"hostile": [
+0.6,
+1,
+0
+],
+"hit": [
+0.4,
+0,
+0
+],
+"out": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.explosive_canister": {
+"cat": "rooms",
+"name": "Volatile Canister",
+"box": [
+-70,
+-96,
+70,
+30
+],
+"states": {
+"idle": [
+1.25,
+1,
+0
+],
+"armed": [
+0.5,
+1,
+0
+],
+"explode": [
+0.9,
+0,
+0
+],
+"remains": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.barrel": {
+"cat": "rooms",
+"name": "Fuel Drum",
+"box": [
+-72,
+-84,
+72,
+26
+],
+"states": {
+"idle": [
+1.6,
+1,
+0
+],
+"toxic": [
+1.6,
+1,
+0
+],
+"break": [
+0.75,
+0,
+0
+],
+"broken": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.rubble": {
+"cat": "rooms",
+"name": "Rubble Pile",
+"box": [
+-72,
+-84,
+72,
+26
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"rock": [
+2,
+1,
+0
+],
+"break": [
+0.75,
+0,
+0
+],
+"broken": [
+2,
+1,
+0
+]
+}
+},
+"obstacle.pit": {
+"cat": "rooms",
+"name": "Hull Breach",
+"box": [
+-40,
+-66,
+40,
+12
+],
+"states": {
+"idle": [
+3,
+1,
+0
+],
+"small": [
+3,
+1,
+0
+],
+"wide": [
+3,
+1,
+0
+]
+}
+},
+"trap.spikes": {
+"cat": "rooms",
+"name": "Floor Spikes",
+"box": [
+-34,
+-78,
+34,
+8
+],
+"states": {
+"down": [
+1,
+1,
+0
+],
+"up": [
+1,
+1,
+0
+],
+"cycle": [
+2.4,
+1,
+0
+]
+}
+},
+"trap.electric_grate": {
+"cat": "rooms",
+"name": "Shock Grate",
+"box": [
+-36,
+-62,
+36,
+8
+],
+"states": {
+"on": [
+0.5,
+1,
+0
+],
+"off": [
+1,
+1,
+0
+]
+}
+},
+"trap.wall_turret": {
+"cat": "rooms",
+"name": "Wall Turret",
+"box": [
+-30,
+-64,
+30,
+56
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"fire": [
+0.45,
+1,
+0
+]
+}
+},
+"trap.laser_tripwire": {
+"cat": "rooms",
+"name": "Laser Tripwire",
+"box": [
+-76,
+-40,
+76,
+10
+],
+"states": {
+"on": [
+0.5,
+1,
+0
+],
+"tripped": [
+0.6,
+1,
+0
+],
+"off": [
+1,
+1,
+0
+]
+}
+},
+"prop.item_pedestal": {
+"cat": "rooms",
+"name": "Holo Pedestal",
+"box": [
+-34,
+-84,
+34,
+10
+],
+"states": {
+"idle": [
+2.5,
+1,
+0
+],
+"empty": [
+2.5,
+1,
+0
+]
+}
+},
+"prop.shop_pedestal": {
+"cat": "rooms",
+"name": "Shop Stand",
+"box": [
+-30,
+-44,
+30,
+20
+],
+"states": {
+"idle": [
+2,
+1,
+0
+],
+"cheap": [
+2,
+1,
+0
+],
+"pricey": [
+2,
+1,
+0
+]
+}
+},
+"prop.hatch": {
+"cat": "rooms",
+"name": "Drop Hatch",
+"box": [
+-34,
+-60,
+34,
+8
+],
+"states": {
+"closed": [
+1.6,
+1,
+0
+],
+"opening": [
+0.9,
+0,
+0
+],
+"open": [
+1.6,
+1,
+0
+]
+}
+},
+"prop.beam_portal": {
+"cat": "rooms",
+"name": "Extraction Beam",
+"box": [
+-56,
+-214,
+56,
+12
+],
+"states": {
+"idle": [
+2,
+1,
+0
+]
+}
+},
+"prop.wall_light": {
+"cat": "rooms",
+"name": "Wall Lights",
+"box": [
+-48,
+-48,
+48,
+48
+],
+"states": {
+"on": [
+1.2,
+1,
+0
+],
+"off": [
+1,
+1,
+0
+],
+"alarm": [
+1.6,
+1,
+0
+],
+"lantern": [
+1.2,
+1,
+0
+],
+"tech": [
+1.2,
+1,
+0
+]
+}
+},
+"fx.shot_hero": {
+"cat": "fx",
+"name": "Hero Round",
+"box": [
+-42,
+-22,
+24,
+22
+],
+"states": {
+"normal": [
+0.4,
+1,
+0
+],
+"big": [
+0.4,
+1,
+0
+],
+"charged": [
+0.5,
+1,
+0
+]
+}
+},
+"fx.shot_hero_impact": {
+"cat": "fx",
+"name": "Hero Round Impact",
+"box": [
+-30,
+-30,
+30,
+30
+],
+"states": {
+"pop": [
+0.3,
+0,
+0
+]
+}
+},
+"fx.shot_enemy": {
+"cat": "fx",
+"name": "Bio-Plasma Shot",
+"box": [
+-36,
+-20,
+20,
+20
+],
+"states": {
+"normal": [
+0.4,
+1,
+0
+],
+"big": [
+0.4,
+1,
+0
+]
+}
+},
+"fx.shot_enemy_impact": {
+"cat": "fx",
+"name": "Bio-Plasma Impact",
+"box": [
+-30,
+-30,
+30,
+30
+],
+"states": {
+"pop": [
+0.3,
+0,
+0
+]
+}
+},
+"fx.acid_glob": {
+"cat": "fx",
+"name": "Acid Glob",
+"box": [
+-26,
+-18,
+18,
+18
+],
+"states": {
+"fly": [
+0.4,
+1,
+0
+]
+}
+},
+"fx.acid_puddle": {
+"cat": "fx",
+"name": "Acid Puddle",
+"box": [
+-36,
+-20,
+36,
+20
+],
+"states": {
+"spread": [
+0.4,
+0,
+0
+],
+"idle": [
+1.2,
+1,
+0
+],
+"fade": [
+0.6,
+0,
+0
+]
+}
+},
+"fx.laser": {
+"cat": "fx",
+"name": "Lance Beam",
+"box": [
+-30,
+-40,
+190,
+40
+],
+"states": {
+"beam": [
+0.4,
+1,
+0
+],
+"start": [
+0.4,
+1,
+0
+],
+"mid": [
+0.4,
+1,
+0
+],
+"end": [
+0.4,
+1,
+0
+]
+}
+},
+"fx.rocket": {
+"cat": "fx",
+"name": "Rocket",
+"box": [
+-86,
+-24,
+22,
+24
+],
+"states": {
+"fly": [
+0.5,
+1,
+0
+]
+}
+},
+"fx.explosion": {
+"cat": "fx",
+"name": "Grenade Blast",
+"box": [
+-84,
+-96,
+84,
+50
+],
+"states": {
+"blast": [
+0.65,
+0,
+0
+]
+}
+},
+"fx.scorch": {
+"cat": "fx",
+"name": "Scorch Mark",
+"box": [
+-46,
+-26,
+46,
+26
+],
+"states": {
+"fresh": [
+1.2,
+1,
+0
+],
+"cold": [
+1,
+1,
+0
+]
+}
+},
+"fx.splat": {
+"cat": "fx",
+"name": "Bile Splat",
+"box": [
+-44,
+-26,
+44,
+26
+],
+"states": {
+"a": [
+1,
+1,
+0
+],
+"b": [
+1,
+1,
+0
+],
+"c": [
+1,
+1,
+0
+],
+"splash": [
+0.35,
+0,
+0
+]
+}
+},
+"fx.gibs": {
+"cat": "fx",
+"name": "Gibs",
+"box": [
+-60,
+-70,
+60,
+20
+],
+"states": {
+"burst": [
+0.8,
+0,
+0
+]
+}
+},
+"fx.spawn_portal": {
+"cat": "fx",
+"name": "Spawn Rift",
+"box": [
+-40,
+-76,
+40,
+20
+],
+"states": {
+"open": [
+0.8,
+0,
+0
+]
+}
+},
+"fx.poof": {
+"cat": "fx",
+"name": "Smoke Poof",
+"box": [
+-30,
+-34,
+30,
+22
+],
+"states": {
+"poof": [
+0.45,
+0,
+0
+]
+}
+},
+"fx.sparkle": {
+"cat": "fx",
+"name": "Pickup Sparkle",
+"box": [
+-34,
+-34,
+34,
+34
+],
+"states": {
+"pop": [
+0.5,
+0,
+0
+]
+}
+},
+"fx.shield_bubble": {
+"cat": "fx",
+"name": "Shield Bubble",
+"box": [
+-62,
+-62,
+62,
+62
+],
+"states": {
+"idle": [
+1.2,
+1,
+0
+],
+"hit": [
+0.35,
+0,
+0
+],
+"break": [
+0.55,
+0,
+0
+]
+}
+},
+"fx.hit_spark": {
+"cat": "fx",
+"name": "Hit Spark",
+"box": [
+-22,
+-22,
+22,
+22
+],
+"states": {
+"white": [
+0.2,
+0,
+0
+],
+"hero": [
+0.2,
+0,
+0
+],
+"enemy": [
+0.2,
+0,
+0
+]
+}
+},
+"fx.shockwave": {
+"cat": "fx",
+"name": "Shockwave",
+"box": [
+-72,
+-40,
+72,
+40
+],
+"states": {
+"ring": [
+0.5,
+0,
+0
+]
+}
+},
+"fx.charge_up": {
+"cat": "fx",
+"name": "Charge Up",
+"box": [
+-42,
+-42,
+42,
+42
+],
+"states": {
+"gather": [
+1,
+1,
+0
+]
+}
+},
+"fx.room_clear": {
+"cat": "fx",
+"name": "Room Clear",
+"box": [
+-130,
+-130,
+130,
+130
+],
+"states": {
+"burst": [
+1.2,
+0,
+0
+]
+}
+},
+"fx.lightning": {
+"cat": "fx",
+"name": "Arc Chain",
+"box": [
+-70,
+-24,
+70,
+24
+],
+"states": {
+"arc": [
+0.3,
+1,
+0
+]
+}
+},
+"fx.status": {
+"cat": "fx",
+"name": "Status Overlays",
+"box": [
+-34,
+-50,
+34,
+34
+],
+"states": {
+"freeze": [
+1,
+1,
+0
+],
+"poison": [
+1,
+1,
+0
+],
+"burn": [
+1,
+1,
+0
+]
+}
+},
+"fx.homing_trail": {
+"cat": "fx",
+"name": "Seeker Trail",
+"box": [
+-72,
+-30,
+72,
+30
+],
+"states": {
+"seek": [
+1,
+1,
+0
+]
+}
+},
+"fx.orbital": {
+"cat": "fx",
+"name": "Orbital Strike",
+"box": [
+-72,
+-236,
+72,
+44
+],
+"states": {
+"reticle": [
+1,
+1,
+0
+],
+"strike": [
+0.7,
+0,
+0
+]
+}
+},
+"fx.door_dust": {
+"cat": "fx",
+"name": "Door Dust",
+"box": [
+-52,
+-30,
+52,
+14
+],
+"states": {
+"puff": [
+0.5,
+0,
+0
+]
+}
+},
+"fx.damage_number": {
+"cat": "fx",
+"name": "Damage Number",
+"box": [
+-24,
+-40,
+24,
+12
+],
+"states": {
+"normal": [
+0.7,
+0,
+0
+],
+"crit": [
+0.8,
+0,
+0
+]
+}
+},
+"hud.heart": {
+"cat": "hud",
+"name": "Health Hearts",
+"box": [
+-14,
+-14,
+14,
+12
+],
+"states": {
+"full": [
+1,
+1,
+0
+],
+"half": [
+1,
+1,
+0
+],
+"empty": [
+1,
+1,
+0
+],
+"shield": [
+1,
+1,
+0
+],
+"shield_half": [
+1,
+1,
+0
+],
+"overcharge": [
+1,
+1,
+0
+],
+"low": [
+1,
+1,
+0
+]
+}
+},
+"hud.health": {
+"cat": "hud",
+"name": "Health Row",
+"box": [
+-4,
+-4,
+152,
+50
+],
+"states": {
+"healthy": [
+1,
+1,
+0
+],
+"hurt": [
+1,
+1,
+0
+],
+"critical": [
+1,
+1,
+0
+],
+"shielded": [
+1,
+1,
+0
+]
+}
+},
+"hud.icons": {
+"cat": "hud",
+"name": "Consumable Icons",
+"box": [
+-12,
+-12,
+12,
+12
+],
+"states": {
+"credit": [
+1,
+1,
+0
+],
+"grenade": [
+1,
+1,
+0
+],
+"keycard": [
+1,
+1,
+0
+]
+}
+},
+"hud.counters": {
+"cat": "hud",
+"name": "Consumable Counters",
+"box": [
+-4,
+-4,
+58,
+62
+],
+"states": {
+"idle": [
+1,
+1,
+0
+],
+"tick": [
+0.4,
+0,
+0
+]
+}
+},
+"hud.active": {
+"cat": "hud",
+"name": "Active Item + Charge",
+"box": [
+-8,
+-8,
+62,
+48
+],
+"states": {
+"charging": [
+3,
+1,
+0
+],
+"full": [
+1.2,
+1,
+0
+],
+"empty": [
+1,
+1,
+0
+]
+}
+},
+"hud.minimap": {
+"cat": "hud",
+"name": "Minimap",
+"box": [
+-4,
+-4,
+98,
+70
+],
+"states": {
+"idle": [
+1,
+1,
+0
+]
+}
+},
+"hud.boss_bar": {
+"cat": "hud",
+"name": "Boss Health",
+"box": [
+-122,
+-26,
+122,
+16
+],
+"states": {
+"idle": [
+1,
+1,
+0
+],
+"hit": [
+0.9,
+0,
+0
+]
+}
+},
+"hud.banner": {
+"cat": "hud",
+"name": "Pickup Banner",
+"box": [
+-170,
+-34,
+170,
+34
+],
+"states": {
+"show": [
+2.2,
+0,
+0
+]
+}
+},
+"hud.versus": {
+"cat": "hud",
+"name": "Boss Intro Card",
+"box": [
+-226,
+-94,
+226,
+94
+],
+"states": {
+"intro": [
+1.6,
+0,
+0
+],
+"hold": [
+2,
+1,
+0
+]
+}
+},
+"hud.stats": {
+"cat": "hud",
+"name": "Stat Panel",
+"box": [
+-4,
+-4,
+86,
+120
+],
+"states": {
+"idle": [
+1,
+1,
+0
+]
+}
+},
+"hud.crosshair": {
+"cat": "hud",
+"name": "Crosshair",
+"box": [
+-18,
+-18,
+18,
+18
+],
+"states": {
+"idle": [
+4,
+1,
+0
+],
+"fire": [
+0.3,
+1,
+0
+]
+}
+},
+"hud.logo": {
+"cat": "hud",
+"name": "Wordmark",
+"box": [
+-176,
+-56,
+150,
+46
+],
+"states": {
+"idle": [
+2.4,
+1,
+0
+]
+}
+}
+},
+"scenes": [
+"scene.hangar",
+"scene.mines",
+"scene.reactor",
+"scene.hive",
+"scene.treasure",
+"scene.shop",
+"scene.boss",
+"scene.boss_cleared"
+],
+"apis": {
+"ROOMS": [
+"TILE",
+"W",
+"H",
+"WIDTH",
+"HEIGHT",
+"FLOOR",
+"CAP",
+"PEDESTAL_ITEM_Y",
+"SHOP_ITEM_Y",
+"drawRoom",
+"drawFloor",
+"drawWallsBack",
+"drawWallsFront",
+"drawLighting",
+"drawObject",
+"drawDoor",
+"tile",
+"actor",
+"doorPos",
+"floorTile",
+"decals",
+"themes"
+],
+"FX": [
+"shot",
+"impact",
+"glob",
+"puddle",
+"laser",
+"rocket",
+"explosion",
+"scorch",
+"splat",
+"gibs",
+"spawn",
+"poof",
+"sparkle",
+"shield",
+"hitSpark",
+"shockwave",
+"charge",
+"roomClear",
+"lightning",
+"status",
+"homing",
+"reticle",
+"strike",
+"doorDust",
+"dmgNumber"
+],
+"HUD": [
+"panel",
+"heart",
+"drawHearts",
+"icon",
+"drawCounters",
+"drawActive",
+"drawMinimap",
+"drawBossBar",
+"drawBanner",
+"drawVersus",
+"drawStats",
+"drawCrosshair",
+"drawLogo"
+],
+"HERO": [
+"helmet",
+"drawHero",
+"rifleShape",
+"arm",
+"pauldron",
+"SKIN",
+"withLight",
+"mirrored",
+"sparks",
+"smokePuff",
+"grenade",
+"muzzleFlash",
+"bullet"
+],
+"BOSS_KIT": [
+"eye",
+"teeth",
+"shot",
+"acidShot",
+"gooBurst",
+"splat",
+"puff",
+"sparks",
+"explosion",
+"ring",
+"warnZone",
+"debris",
+"rotated",
+"mirrored",
+"withLight"
+]
+}
+}

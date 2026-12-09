@@ -1,0 +1,95 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out">running</pre>
+<script>
+/* New items + Crew II additions: Overclock heat, Infinite Ordnance, Skeleton Keycard, Rapid Stim,
+   Scanner shows secrets, active swaps keep their charge, Orbital reticle stays put, Fuse, Forge,
+   Plate Forge, and the two new unlock rules. Prints JSON. */
+const load=(l,b,d)=>{let i=0;const n=()=>{if(i>=l.length)return d();const e=document.createElement('script');e.src=b+l[i++];e.onload=n;e.onerror=n;document.head.appendChild(e)};n()};
+const a=document.createElement('script');a.src='../src/manifest.js';a.onload=()=>{const g=document.createElement('script');g.src='../src/game/manifest.js';g.onload=()=>load(ART_SCRIPTS.concat(GAME_SCRIPTS),'../src/',run);document.head.appendChild(g)};document.head.appendChild(a);
+function run(){
+  const G=GAME.G, I=GAME.Input, P=GAME.Player, log=[], errs=[]; console.error=(...x)=>errs.push(x.map(String).join(' ').slice(0,200)); window.onerror=(m)=>errs.push('onerror '+m);
+  const cv=document.createElement('canvas'); cv.width=960; cv.height=576;
+  const still=()=>{ I.move=()=>[0,0]; I.aim=()=>null; };
+  const fresh=(skin='ranger',seed=3)=>{ GAME.Floor.newRun({seed,skin}); G.mode='play'; const p=G.player; p.lockT=0; p.inv=0; still(); return p; };
+  const empty=()=>{ const r=[...G.run.floor.rooms.values()].find(x=>x.type==='start'); G.room.enemies=[]; return r; };
+  const shotsOut=()=>G.room.shots.filter(s=>s.team==='player').length;
+  const r2=(x)=>Math.round(x*100)/100;
+  try{
+    // ---------- OVERCLOCK
+    { const p=fresh(); const r0=p.stats.rate; P.give('overclock',{silent:true}); P.recalc(); const r1=p.stats.rate;
+      I.aim=()=>'right'; let fired=0, jamAt=null, coolAt=null, firedJam=0, t=0;
+      const prevShoot=GAME.shoot; GAME.shoot=(...a)=>{ if(a[4]&&a[4].team==='player'){ fired++; if(p.heat&&p.heat.jam) firedJam++; } return prevShoot(...a); };
+      for(let i=0;i<60*8;i++){ GAME.simulate(1/60); t+=1/60; if(jamAt==null&&p.heat.jam) jamAt=t; if(jamAt!=null&&coolAt==null&&!p.heat.jam) coolAt=t; if(i%30===0) G.room.shots=[]; }
+      GAME.shoot=prevShoot;
+      log.push(`overclock: rate ${r2(r0)} -> ${r2(r1)}; holding fire jams at ${r2(jamAt)}s, cools at ${r2(coolAt)}s (took ${r2(coolAt-jamAt)}s); shots while jammed=${firedJam}; total shots in 8s=${fired}`);
+      still(); GAME.simulate(1); log.push(`overclock: let go -> heat ${r2(p.heat.v)} meter shown ${r2(p.heat.show)}`);
+      // the meter draws beside the hero without errors
+      GAME.renderTo(cv,1); }
+    // ---------- INFINITE ORDNANCE
+    { const p=fresh(); P.give('infinite_ordnance',{silent:true}); P.recalc(); p.grenades=0;
+      for(let i=0;i<3;i++){ I.pressed.add('e'); GAME.simulate(0.3); }
+      const bombs=G.room.bombs.length, fusion=G.room.bombs.every(b=>b.fusion);
+      const drops={}; for(let i=0;i<400;i++){ const pk=GAME.dropRandomPickup(480,300); drops[pk.type]=(drops[pk.type]||0)+1; } G.room.pickups=[];
+      const sp=GAME.spawnPickup('grenade',480,300).type; G.room.pickups=[];
+      log.push(`infinite ordnance: 0 grenades, pressed E x3 -> bombs placed=${bombs} fusion=${fusion} grenades=${p.grenades} | 400 random drops: grenade=${drops.grenade||0} grenade_pair=${drops.grenade_pair||0} | spawn grenade -> ${sp}`); }
+    // ---------- SKELETON KEYCARD
+    { const p=fresh('ranger',8); GAME.Floor.enterFloor(2); P.give('skeleton_keycard',{silent:true}); P.recalc(); p.keys=0;
+      const fl=G.run.floor; let room=null, side=null; for(const r of fl.rooms.values()) for(const s of ['top','bottom','left','right']) if(!room&&r.doors[s]&&r.doors[s].locked&&!r.doors[s].hidden){ room=r; side=s; }
+      G.mode='play'; GAME.enterRoom(room); G.mode='play'; room.cleared=true; room.enemies=[]; p.lockT=0;
+      const dp=GAME.DOOR_POS[side]; const v={top:[0,-1],bottom:[0,1],left:[-1,0],right:[1,0]}[side];
+      p.x=dp.x-v[0]*14+(side==='left'?20:side==='right'?-20:0); p.y=dp.y-v[1]*0+(side==='top'?16:side==='bottom'?-6:12); I.move=()=>v;
+      GAME.simulate(0.2); still(); GAME.simulate(0.8);
+      const chest=GAME.spawnPickup('chest_locked',480,300); GAME.Pickups.defs.chest_locked.collect(chest,p);
+      const drops={}; for(let i=0;i<400;i++){ const pk=GAME.dropRandomPickup(480,300); drops[pk.type]=(drops[pk.type]||0)+1; } G.room.pickups=[];
+      log.push(`skeleton keycard: 0 keycards -> ${side} door locked=${room.doors[side].locked} keys=${p.keys}; locked chest opened=${!!chest.opened} | 400 drops: keycard=${drops.keycard||0}`); }
+    // ---------- RAPID STIM
+    { const p=fresh(); P.give('rapid_stim',{silent:true}); const r0=p.stats.rate; p.active.charge=p.active.max; I.pressed.add(' '); GAME.simulate(1/60); GAME.simulate(0.5); const r1=p.stats.rate; GAME.simulate(8); log.push(`rapid stim: rate ${r2(r0)} -> ${r2(r1)} (x${r2(r1/r0)}), after 8s ${r2(p.stats.rate)}; charge ${p.active.charge}/${p.active.max}`); }
+    // ---------- SCANNER shows the secret room
+    { let found=null; for(let seed=1;seed<40&&!found;seed++){ fresh('ranger',seed); if([...G.run.floor.rooms.values()].some(r=>r.type==='secret')) found=seed; }
+      const before=GAME.Floor.mapRooms().filter(r=>r.icon==='secret').length; P.give('scanner_visor',{silent:true});
+      const after=GAME.Floor.mapRooms().filter(r=>r.icon==='secret').length;
+      G.run.mapRevealed=false; G.run.floor.revealed=true; const shard=GAME.Floor.mapRooms().filter(r=>r.icon==='secret').length;
+      log.push(`scanner visor: secret rooms on map before=${before} after=${after} (eye shard alone=${shard})`); }
+    // ---------- ACTIVE SWAPS KEEP THEIR CHARGE
+    { const p=fresh(); empty(); P.give('combat_stim',{silent:true}); p.active.charge=1;
+      const pr=GAME.Floor.spawnItemPedestal(480,260,'treasure'); pr.item='emp_burst';
+      const touch=()=>{ p.x=pr.x; p.y=pr.y+4; p.lockT=0; pr.swapT=null; pr.update(pr,1/60); };
+      touch(); const a1=`${p.active.id} ${p.active.charge}/${p.active.max}; pedestal now ${pr.item} (charge ${pr.itemCharge})`;
+      p.active.charge=2; touch(); const a2=`${p.active.id} ${p.active.charge}/${p.active.max}; pedestal ${pr.item} (charge ${pr.itemCharge})`;
+      touch(); const a3=`${p.active.id} ${p.active.charge}/${p.active.max}`;
+      GAME.ItemPools && (pr.item='holo_decoy', pr.itemCharge=null); touch(); const a4=`${p.active.id} ${p.active.charge}/${p.active.max}`;
+      log.push(`swap: took EMP -> ${a1} | swap back -> ${a2} | again -> ${a3} | brand-new active -> ${a4}`); }
+    // ---------- ORBITAL reticle stays where you left it
+    { const p=fresh(); P.give('orbital_uplink',{silent:true}); P.recalc(); I.aim=()=>'right'; GAME.simulate(0.8); const W=p.wdata.orbital||p.wdata.sxr, at=[Math.round(W.x),Math.round(W.y)];
+      still(); p.x-=120; GAME.simulate(2); log.push(`orbital: reticle at ${at} -> after letting go and walking away ${Math.round(W.x)},${Math.round(W.y)} (shown ${r2(W.show)})`); }
+    // ---------- FUSE
+    { const p=fresh('fuse'); empty(); const e=GAME.spawnEnemy('shambler',p.x+150,p.y,{active:true}); const hp0=e.hp; p.hp=p.maxHp=3;
+      const before=p.grenades; I.aim=()=>'right'; let n=0; const sh=GAME.shoot; GAME.shoot=(...a)=>{ const s=sh(...a); if(s&&s.team==='player') n++; return s; };
+      GAME.simulate(1.5); GAME.shoot=sh; still(); GAME.simulate(1);
+      I.pressed.add('e'); GAME.simulate(0.3);
+      log.push(`fuse: weapon=${p.weapon} rate=${r2(p.stats.rate)} speed=${r2(p.stats.speed)}; 1.5s of fire -> ${n} bomb rounds; shambler hp ${r2(hp0)} -> ${r2(e.hp)} dead=${e.dead}; own blasts hurt him: ${p.hp<3}; grenade with ${before} left -> bombs=${G.room.bombs.length} fusion=${G.room.bombs.every(b=>b.fusion)} grenades=${p.grenades}`);
+      // laser item can't take the launcher away
+      P.give('plasma_lance',{silent:true}); P.recalc(); log.push(`fuse + plasma lance -> weapon=${p.weapon}`); }
+    // ---------- FORGE
+    { const p=fresh('forge'); const room=empty(); const m=[]; for(const sh of [0,0.5,1,2,3]){ p.shields=sh; GAME.simulate(1/30); m.push(`${sh}:${r2(p.stats.damage/3.5)}x`); }
+      p.shields=0; G.room.pickups=[]; const r=[...G.run.floor.rooms.values()].find(x=>x.type==='normal'); G.mode='play'; GAME.enterRoom(r); G.mode='play'; p.lockT=0; p.inv=99;
+      G.room.enemies.forEach(e=>{ e.hidden=false; e.invuln=false; GAME.killEnemy(e); }); GAME.simulate(0.5);
+      const halves=G.room.pickups.filter(k=>k.type==='shield_half').length;
+      p.active.charge=p.active.max; I.pressed.add(' '); GAME.simulate(1/60); const s1=p.shields;
+      log.push(`forge: hp ${p.hp}/${p.maxHp}; damage by armor ${m.join(' ')}; room clear dropped ${halves} half armor; plate forge -> shields ${s1} charge ${p.active.charge}/${p.active.max}`); }
+    // ---------- UNLOCKS
+    { const C=GAME.Characters, S=GAME.Save; localStorage.clear(); const sv=S.get(); Object.assign(sv,{wins:6,runs:15,damage:20000,spent:200,winAegis:true,winStim:true}); S.set(sv);
+      const open=C.crew2();
+      // secret rooms really entered (first visit only) count
+      fresh('ranger'); let sec=null; for(let seed=1;seed<40&&!sec;seed++){ fresh('ranger',seed); sec=[...G.run.floor.rooms.values()].find(r=>r.type==='secret'); }
+      G.mode='play'; GAME.enterRoom(sec); GAME.enterRoom(sec); G.mode='play'; S.commit(); const one=S.get().secrets2;
+      const s1=S.get(); s1.secrets2=18; S.set(s1); G.run.secrets=(G.run.secrets||0)+1; S.commit(); const f19=C.earned().includes('fuse'); G.run.secrets++; const nu=S.commit();
+      G.player.shields=4.5; GAME.simulate(1/60); S.commit(); const fg4=C.earned().includes('forge'); G.player.shields=5; GAME.simulate(1/60); const nu2=S.commit();
+      // before Crew I is done nothing counts, and it's thrown away (not banked for later)
+      localStorage.clear(); fresh('ranger'); G.run.secrets=7; G.player.shields=6; GAME.simulate(1/60); G.player.shields=0; GAME.simulate(1/60); S.commit(); const pre=S.get();
+      const s3=S.get(); Object.assign(s3,{wins:6,runs:15,damage:20000,spent:200,winAegis:true,winStim:true}); S.set(s3); G.player.shields=0; S.commit(); const post=S.get();
+      log.push(`unlocks: crew2 open=${open}; entered a secret room twice -> secrets2=${one}; 19 secrets fuse=${f19}, 20 -> ${nu.join(',')}; 4.5 armor forge=${fg4}, 5 -> ${nu2.join(',')}; before Crew I done: 7 secrets + held 6 armor (then lost it) -> secrets2=${pre.secrets2||0} armor2=${pre.armor2||0}, still ${post.secrets2||0}/${post.armor2||0} after it opens`); }
+    GAME.renderTo(cv,1);
+  }catch(e){ errs.push(String(e.stack||e).slice(0,400)); }
+  document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)});
+}
+</script></body></html>
