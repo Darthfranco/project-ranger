@@ -305,10 +305,10 @@
   NX.spawnSpots = function (room, o = {}) {
     const out = [];
     const traps = new Set(room.props.filter((p) => p.kind && p.kind !== 'hz' && p.kind !== 'beltLatch').map((p) => GAME.tileAt(p.x, p.y - 20)).map((t) => t.tx + ',' + t.ty));
-    for (let ty = 0; ty < 7; ty++) for (let tx = 0; tx < 13; tx++) {
+    for (let ty = 0; ty < room.grid.length; ty++) for (let tx = 0; tx < room.grid[ty].length; tx++) { // any room size
       if (room.grid[ty][tx]) continue;
       if (traps.has(tx + ',' + ty)) continue;
-      if (!o.ice && room.hz.ice.has(tx + ',' + ty)) continue;
+      if (!o.ice && room.hz && room.hz.ice.has(tx + ',' + ty)) continue;
       const [x, y] = GAME.tileCenter(tx, ty);
       if (o.awayFrom && Math.hypot(x - o.awayFrom.x, y - o.awayFrom.y) < (o.minDist || 200)) continue;
       if (o.rows && !o.rows.includes(ty)) continue;

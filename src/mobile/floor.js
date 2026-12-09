@@ -10,10 +10,16 @@
    Everything that v1 placed at fixed spots (pedestals, shop, hatch, the
    start position, tutorial hints) is placed relative to the room's size.
 
-   GAME.Floor.newRun({seed, skin})   start a fresh run on floor 1
-   GAME.Floor.enterFloor(n)          generate + enter floor n (1..4)
+   The run is game.html's five floors (CHAPTERS / PLAN below match game/floor.js):
+   Hangar; Mines or Reactor; two of Slag Foundry / Cryo Vault / Spore Garden; the Hive.
+   The new chapters get their own phone-sized maps (NEXT) and boss arenas (ARENAS),
+   laid out by GAME.NEXT.dressRoom (tiles, traps, ice).
+
+   GAME.Floor.newRun({seed, skin, plan})   start a fresh run on floor 1
+                                     (plan: five theme ids to force, e.g. for tests)
+   GAME.Floor.enterFloor(n)          generate + enter floor n (1..5)
    GAME.Floor.spawnItemPedestal(x, y, pool, o)   adds a pedestal prop with an item
-   GAME.Floor.onBossDefeated(room)   reward + hatch (or extraction beam on floor 4)
+   GAME.Floor.onBossDefeated(room)   reward + hatch (or extraction beam on floor 5)
    GAME.Floor.teleportRandom()       jump to a random visited room
    GAME.Floor.mapRooms()             minimap data for the HUD
    GAME.Floor.checkLayouts()         validates every map (door space, no sealed pockets)
@@ -21,8 +27,36 @@
 (function () {
   const GAME = window.GAME, ART = window.ART, P = ART.P, D = ART.D, A = ART.A;
   const G = GAME.G, FL = GAME.FL;
-  const THEMES = ['hangar', 'mines', 'reactor', 'hive'];
-  const FLOOR_NAMES = ['Hangar Deck', 'Mining Shafts', 'Reactor Core', 'The Hive'];
+  /* ------------------------------------------------------------ the run: five floors
+     Same chapters, bosses and order as game/floor.js (keep the two in step).
+     1     Hangar Deck                          the Gorger or the Hive Matriarch
+     2     Mining Shafts or Reactor Core        the Segmentor / Warden W7
+     3, 4  two of Slag Foundry / Cryo Vault /   the Crucible / Rimemaw / Harrower
+           Spore Garden (never the same twice)  (floor 4's is ELITE: next_bosses.js)
+     5     The Hive                             the Hive Queen */
+  const CHAPTERS = {
+    hangar: { name: 'Hangar Deck', bosses: ['gorger', 'hive_matriarch'] },
+    mines: { name: 'Mining Shafts', bosses: ['segmentor'] },
+    reactor: { name: 'Reactor Core', bosses: ['warden'] },
+    foundry: { name: 'The Slag Foundry', bosses: ['crucible'], arena: 'crucible_arena' },
+    cryo: { name: 'The Cryo Vault', bosses: ['rimemaw'], arena: 'rimemaw_arena' },
+    overgrowth: { name: 'The Spore Garden', bosses: ['harrower'], arena: 'harrower_arena' },
+    hive: { name: 'The Hive', bosses: ['hive_queen'], arena: 'queen_throne' },
+  };
+  const PLAN = [['hangar'], ['mines', 'reactor'], ['foundry', 'cryo', 'overgrowth'], ['foundry', 'cryo', 'overgrowth'], ['hive']];
+  const LAST = PLAN.length;
+  const THEMES = Object.keys(CHAPTERS);
+  const FLOOR_NAMES = THEMES.map((t) => CHAPTERS[t].name);
+  // this run's theme per floor; a forced plan (tests) wins where it names a valid option
+  function rollPlan(rng, forced) {
+    const out = [];
+    PLAN.forEach((opts, i) => {
+      const f = forced && forced[i];
+      out.push(f && opts.includes(f) ? f : rng.pick(opts.filter((t) => !out.includes(t))));
+    });
+    return out;
+  }
+  const NX = () => GAME.NEXT, KX = () => ART.NEXT;
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const T = GAME.T;
   // the current room's center (FL is the current room's floor)
@@ -328,6 +362,403 @@
       '.................',
     ]),
   };
+  /* ---- the new chapters' rooms, phone-sized (glyphs: ART.NEXT.GLYPH in art/next_maps.js)
+       ~ slag (pit) · I i ingot stacks · E eruption grate · > < ^ v conveyor belts
+       # ice sheet (you slide) · P cryo pod · B b ice blocks · F frost vent
+       S spore pod · J snapjaw · W w planters · e egg cluster (the Hive's arena)
+     Same sizes as LAYOUTS. checkLayouts() also keeps every trap (E F J) out of the
+     5 x 4 tiles in front of each door, and allows 5 traps (6 in the big rooms). */
+  const NEXT = {
+    foundry: [
+      MAP('Slag Bridges', [
+        '.................',
+        '.I..E.......E..I.',
+        '~~~.~~~...~~~.~~~',
+        '.................',
+        '....I...E...I....',
+        '.................',
+        '~~~.~~~...~~~.~~~',
+        '.I..<<.....>>..I.',
+        '.................',
+      ]),
+      MAP('Ingot Yard', [
+        '.................',
+        '..ii..I...I..ii..',
+        '.................',
+        '....E.......E....',
+        '.....I.....I.....',
+        '....E.......E....',
+        '.................',
+        '..ii..I...I..ii..',
+        '.................',
+      ]),
+      MAP('Belt Loop', [
+        '.................',
+        '..E...........E..',
+        '..I..>>>>>>>..I..',
+        '.....^.....v.....',
+        '.....^.III.v.....',
+        '.....^.....v.....',
+        '..I..<<<<<<<..I..',
+        '..E...........E..',
+        '.................',
+      ]),
+      MAP('Molten Cross', [
+        '.....................',
+        '..I...............I..',
+        '....~~~.......~~~....',
+        '....~..E.....E..~....',
+        '.......i.....i.......',
+        '....i....III....i....',
+        '.......i.....i.......',
+        '....~..E.....E..~....',
+        '....~~~.......~~~....',
+        '..I...............I..',
+        '.....................',
+      ]),
+      MAP('Conveyor Works', [
+        '.....................',
+        '.I.................I.',
+        '...>>>>>>...<<<<<<...',
+        '.....................',
+        '...I.....E.E.....I...',
+        '.....~~~.....~~~.....',
+        '...I.....E.E.....I...',
+        '.....................',
+        '...<<<<<<...>>>>>>...',
+        '.I.................I.',
+        '.....................',
+      ]),
+      MAP('Slag Lake', [
+        '.....................',
+        '.....................',
+        '..I.E...~~~~~...E.I..',
+        '.......~~~~~~~.......',
+        '.......~~~~~~~.......',
+        '....i...~~~~~...i....',
+        '.......~~~~~~~.......',
+        '.......~~~~~~~.......',
+        '..I.E...~~~~~...E.I..',
+        '.....................',
+        '.....................',
+      ]),
+      MAP('Furnace Hall', [
+        '.........................',
+        '...I...>>>.....<<<...I...',
+        '.....~~~.........~~~.....',
+        '......E....iIi....E......',
+        '.....~~~.........~~~.....',
+        '...I...<<<.....>>>...I...',
+        '.........................',
+      ]),
+      MAP('Smelter Shaft', [
+        '.............',
+        '.I.........I.',
+        '...~~...~~...',
+        '...~.....~...',
+        '.....E.E.....',
+        '..i.......i..',
+        '......I......',
+        '..i.......i..',
+        '.....E.E.....',
+        '...~.....~...',
+        '...~~...~~...',
+        '.I.........I.',
+        '.............',
+      ]),
+      MAP('Foundry Floor', [
+        '...................',
+        '..I.............I..',
+        '....>>>>...<<<<....',
+        '.~...............~.',
+        '.~~...E.....E...~~.',
+        '.......i...i.......',
+        '........III........',
+        '.......i...i.......',
+        '.~~...E.....E...~~.',
+        '.~...............~.',
+        '....<<<<...>>>>....',
+        '..I.............I..',
+        '...................',
+      ]),
+    ],
+    cryo: [
+      MAP('Ice Rink', [
+        '.................',
+        '.P.............P.',
+        '...###########...',
+        '..B###########b..',
+        '...#####F#####...',
+        '..b###########B..',
+        '...###########...',
+        '.P.............P.',
+        '.................',
+      ]),
+      MAP('Pod Rows', [
+        '.................',
+        '..P..b.....b..P..',
+        '.................',
+        '....B.......B....',
+        '...##F.....F##...',
+        '....B.......B....',
+        '.................',
+        '..P..b.....b..P..',
+        '.................',
+      ]),
+      MAP('Frost Corridors', [
+        '.................',
+        '.BB...........BB.',
+        '......#####......',
+        '..b..#######..b..',
+        '....F#######F....',
+        '..b..#######..b..',
+        '......#####......',
+        '.BB...........BB.',
+        '.................',
+      ]),
+      MAP('Cold Storage', [
+        '.....................',
+        '.P.P.............P.P.',
+        '.....................',
+        '.B.....#######.....B.',
+        '.......###F###.......',
+        '...b...#######...b...',
+        '.......###F###.......',
+        '.B.....#######.....B.',
+        '.....................',
+        '.P.P.............P.P.',
+        '.....................',
+      ]),
+      MAP('Shatter Field', [
+        '.....................',
+        '.....................',
+        '..P.....b...b.....P..',
+        '.....##.......##.....',
+        '...B.##...F...##.B...',
+        '.....##.......##.....',
+        '...B.##...F...##.B...',
+        '.....##.......##.....',
+        '..P.....b...b.....P..',
+        '.....................',
+        '.....................',
+      ]),
+      MAP('Glacier', [
+        '.....................',
+        '.###...b.....b...###.',
+        '.###.F.........F.###.',
+        '....###.......###....',
+        '......###.P.###......',
+        '...B....#####....B...',
+        '......###.P.###......',
+        '....###.......###....',
+        '.###.F.........F.###.',
+        '.###...b.....b...###.',
+        '.....................',
+      ]),
+      MAP('Freezer Line', [
+        '.........................',
+        '..P..B.............B..P..',
+        '.....####.......####.....',
+        '...b.####F.....F####.b...',
+        '.....####.......####.....',
+        '..P..B.............B..P..',
+        '.........................',
+      ]),
+      MAP('Cryo Stack', [
+        '.............',
+        '.P.........P.',
+        '..F.......F..',
+        '....#####....',
+        '...b#####b...',
+        '....##B##....',
+        '....#####....',
+        '....##B##....',
+        '...b#####b...',
+        '....#####....',
+        '..F.......F..',
+        '.P.........P.',
+        '.............',
+      ]),
+      MAP('Ice Palace', [
+        '...................',
+        '.P...............P.',
+        '...B...........B...',
+        '.....#########.....',
+        '..b..#########..b..',
+        '.....####F####.....',
+        '..P..#########..P..',
+        '.....####F####.....',
+        '..b..#########..b..',
+        '.....#########.....',
+        '...B...........B...',
+        '.P...............P.',
+        '...................',
+      ]),
+    ],
+    overgrowth: [
+      MAP('Flytrap Lanes', [
+        '.................',
+        '..S...........S..',
+        '.Ww..J.....J..wW.',
+        '......S...S......',
+        '.................',
+        '......S...S......',
+        '.Ww..J.....J..wW.',
+        '..S...........S..',
+        '.................',
+      ]),
+      MAP('Planter Maze', [
+        '.................',
+        '..WW.........WW..',
+        '..W....S.S....W..',
+        '.....J.....J.....',
+        '...w.........w...',
+        '.....J.....J.....',
+        '..W....S.S....W..',
+        '..ww.........ww..',
+        '.................',
+      ]),
+      MAP('Spore Ring', [
+        '.................',
+        '.S.............S.',
+        '...S...W.W...S...',
+        '.....w.....w.....',
+        '....J...S...J....',
+        '.....w.....w.....',
+        '...S...W.W...S...',
+        '.S.............S.',
+        '.................',
+      ]),
+      MAP('Garden Beds', [
+        '.....................',
+        '..WWW...........WWW..',
+        '.....................',
+        '....S..J.....J..S....',
+        '..w...............w..',
+        '.......W.....W.......',
+        '..w...............w..',
+        '....S..J.....J..S....',
+        '.....................',
+        '..www...........www..',
+        '.....................',
+      ]),
+      MAP('Pod Field', [
+        '.....................',
+        '.SS...............SS.',
+        '.S.......S.S.......S.',
+        '.....W.........W.....',
+        '........J...J........',
+        '...S.............S...',
+        '........J...J........',
+        '.....w.........w.....',
+        '.S.......S.S.......S.',
+        '.SS...............SS.',
+        '.....................',
+      ]),
+      MAP('Overgrown Court', [
+        '.....................',
+        '.W.W.............W.W.',
+        '.....................',
+        '...S.....w.w.....S...',
+        '.......J.....J.......',
+        '.....S.........S.....',
+        '.......J.....J.......',
+        '...S.....w.w.....S...',
+        '.....................',
+        '.w.w.............w.w.',
+        '.....................',
+      ]),
+      MAP('Hedge Walk', [
+        '.........................',
+        '..W...S...........S...W..',
+        '.....w...J.....J...w.....',
+        '.........S.....S.........',
+        '.....w...J.....J...w.....',
+        '..W...S...........S...W..',
+        '.........................',
+      ]),
+      MAP('Root Shaft', [
+        '.............',
+        '.W.........W.',
+        '...S.....S...',
+        '..J.......J..',
+        '.....w.w.....',
+        '...S.....S...',
+        '......W......',
+        '...S.....S...',
+        '.....w.w.....',
+        '..J.......J..',
+        '...S.....S...',
+        '.W.........W.',
+        '.............',
+      ]),
+      MAP('Wild Garden', [
+        '...................',
+        '..W.............W..',
+        '....S.........S....',
+        '.....w.......w.....',
+        '.......J...J.......',
+        '...S...........S...',
+        '.........W.........',
+        '...S...........S...',
+        '.......J...J.......',
+        '.....w.......w.....',
+        '....S.........S....',
+        '..W.............W..',
+        '...................',
+      ]),
+    ],
+  };
+  // the guardians' arenas, boss-room size (17 x 9)
+  const ARENAS = {
+    crucible_arena: MAP('Crucible Pit', [
+      '~~.............~~',
+      '~...............~',
+      '.................',
+      '....E.......E....',
+      '.................',
+      '....E.......E....',
+      '.................',
+      '~...............~',
+      '~~.............~~',
+    ]),
+    rimemaw_arena: MAP('Specimen Hall', [
+      '.................',
+      '..##..P...P..##..',
+      '..##.........##..',
+      '.................',
+      '.................',
+      '..##.........##..',
+      '..##P.......P##..',
+      '.................',
+      '.................',
+    ]),
+    harrower_arena: MAP('Harrower Garden', [
+      '.................',
+      '..W...........W..',
+      '.....J.....J.....',
+      '.................',
+      '....w.......w....',
+      '.................',
+      '.....J.....J.....',
+      '..w...........w..',
+      '.................',
+    ]),
+    queen_throne: MAP('The Throne Hive', [
+      '.................',
+      '..e...........e..',
+      '.................',
+      '.................',
+      '.................',
+      '.................',
+      '.....e.....e.....',
+      '..e...........e..',
+      '.................',
+    ]),
+  };
+  const NEXT_SOLID = /[~IiPBbSWwe]/, NEXT_OK = /^[.~IiEP#BbFSJWwe<>^v]$/, NEXT_TRAP = /[EFJ]/;
+  // a special room (start, item room, shop, secret) in a new chapter: its cover in the chapter's materials
+  const nextRows = (map, theme) => { const X = KX().PILLAR[theme] || '.', x = X.toLowerCase(); return map.rows.map((r) => r.replace(/[mh]/g, X).replace(/[bcr]/g, x).replace(/[^.IiBbWw]/g, '.')); };
   const CH = { c: 'crate', h: 'heavy', m: 'metal', r: 'rubble', e: 'egg', v: 'vent', x: 'canister', b: 'barrel', p: 'pit', s: 'spikes', S: 'spikes', g: 'grate' };
   // the tiles in front of each door (3 wide, 2 deep) for a cols x rows map
   function doorClear(cols, rows) {
@@ -362,6 +793,24 @@
       const reach = reachMap(L.cols, L.nrows, (x, y) => solidCh(L.rows[y][x]));
       let open = 0; L.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (!solidCh(ch)) { open++; if (!reach.has(x + ',' + y)) bad.push(`${L.name}: sealed tile ${x},${y}`); } }));
     }
+    // the new chapters' maps: their own glyphs, the same door / reach rules, and trap rules
+    const nextMaps = Object.values(NEXT).flat().concat(Object.values(ARENAS));
+    for (const L of nextMaps) {
+      if (L.cols % 2 === 0 || L.nrows % 2 === 0) bad.push(`${L.name}: even size ${L.cols}x${L.nrows}`);
+      if (L.rows.some((r) => r.length !== L.cols)) bad.push(`${L.name}: ragged rows`);
+      L.rows.forEach((r) => [...r].forEach((ch) => { if (!NEXT_OK.test(ch)) bad.push(`${L.name}: unknown glyph ${ch}`); }));
+      for (const [x, y] of doorClear(L.cols, L.nrows)) if (L.rows[y][x] !== '.') bad.push(`${L.name}: door space blocked at ${x},${y}`);
+      const reach = reachMap(L.cols, L.nrows, (x, y) => NEXT_SOLID.test(L.rows[y][x]));
+      const cx = (L.cols - 1) / 2, cy = (L.nrows - 1) / 2;
+      let traps = 0;
+      L.rows.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (!NEXT_SOLID.test(ch) && !reach.has(x + ',' + y)) bad.push(`${L.name}: sealed tile ${x},${y}`);
+        if (!NEXT_TRAP.test(ch)) return;
+        traps++;
+        if ((Math.abs(x - cx) <= 2 && (y <= 3 || y >= L.nrows - 4)) || (Math.abs(y - cy) <= 2 && (x <= 3 || x >= L.cols - 4))) bad.push(`${L.name}: trap ${ch} in front of a door at ${x},${y}`);
+      }));
+      if (traps > (L.cols * L.nrows >= 200 ? 6 : 5)) bad.push(`${L.name}: ${traps} traps`);
+    }
     return bad;
   }
 
@@ -389,6 +838,11 @@
     room.mapName = map.name;
   }
   const newRoom = (o, map) => GAME.makeRoom(Object.assign({ cols: map.cols, rows: map.nrows }, o));
+  // lay a new-chapter map into its room (tiles, traps, ice), sized to that room
+  function dress(room, map, o = {}) {
+    withRoom(room, () => NX().dressRoom(room, map.rows, Object.assign({ keep: doorClear(map.cols, map.nrows) }, o)));
+    room.map = map; room.mapName = map.name;
+  }
 
   /* ------------------------------------------------------------ map gen */
   function genMap(n, rng, opts = {}) {
@@ -543,16 +997,20 @@
 
   /* ------------------------------------------------------------ build rooms */
   function buildFloor(n, rng) {
-    const theme = THEMES[n - 1] || 'hive';
+    const theme = (G.run.plan && G.run.plan[n - 1]) || PLAN[Math.min(n, LAST) - 1][0];
+    const next = !!(NEXT[theme] && NX() && NX().dressRoom); // a new chapter: its own maps
     const size = Math.min(15, 6 + n * 2 + rng.int(0, 1)); // fewer rooms than v1: each one is bigger
-    const { cells, key } = genMap(size, rng, { itemNextToStart: n === 1, bossNotFromTop: n >= 4 });
+    // floors 3+: the guardians are big and stand near the top of their room, so the
+    // boss room is never entered through its top wall
+    const { cells, key } = genMap(size, rng, { itemNextToStart: n === 1, bossNotFromTop: n >= 3 });
     const rooms = new Map();
     let i = 0;
-    const layouts = rng.shuffle(LAYOUTS.map((l, j) => j));
+    const POOL = next ? NEXT[theme] : LAYOUTS;
+    const layouts = rng.shuffle(POOL.map((l, j) => j));
     let li = 0;
     for (const c of cells.values()) {
       const type = c.type === 'treasure2' ? 'treasure' : c.type;
-      const map = type === 'normal' ? LAYOUTS[layouts[li++ % layouts.length]] : ROOMS[type] || ROOMS.start;
+      const map = type === 'normal' ? POOL[layouts[li++ % layouts.length]] : ROOMS[type] || ROOMS.start;
       const room = newRoom({ id: `f${n}r${i++}`, gx: c.gx, gy: c.gy, type, theme, seed: rng.int(1, 9999) }, map);
       room.map = map;
       rooms.set(key(c.gx, c.gy), room);
@@ -575,7 +1033,11 @@
     }
     // contents
     for (const room of rooms.values()) {
-      if (room.type !== 'boss') applyLayout(room, room.map, rng, theme);
+      if (room.type !== 'boss') {
+        if (!next) applyLayout(room, room.map, rng, theme);
+        else if (room.type === 'normal') dress(room, room.map);
+        else dress(room, Object.assign({}, room.map, { rows: nextRows(room.map, theme) }));
+      }
       if (room.type === 'normal') {
         withRoom(room, () => populate(room, theme, n, rng));
       } else if (room.type === 'start') {
@@ -600,9 +1062,10 @@
         };
         room.cleared = true;
       } else if (room.type === 'boss') {
-        const table = (GAME.BossTable && GAME.BossTable[n]) || [];
-        let bossType = table.length ? rng.pick(table) : null;
-        if ((n === 2 || n === 3) && G.run.midBosses) bossType = G.run.midBosses[n - 2];
+        const ch = CHAPTERS[theme] || {};
+        const bossType = ch.bosses && ch.bosses.length ? rng.pick(ch.bosses) : null;
+        const arena = ch.arena && ARENAS[ch.arena];
+        if (arena && NX() && NX().dressRoom) dress(room, arena, { kind: 'boss', map: ch.arena });
         room.bossType = bossType;
         if (bossType && GAME.Enemies.defs[bossType]) {
           room.onFirstEnter = (r) => { if (GAME.spawnBoss) GAME.spawnBoss(bossType, r); else r.spawns.push({ type: bossType, x: CX(), y: 240 }); };
@@ -611,7 +1074,7 @@
       if (room.type !== 'normal' && room.type !== 'boss') room.cleared = room.type === 'start' || room.type === 'treasure' || room.type === 'shop' || room.type === 'secret';
     }
     const start = rooms.get(key(4, 4));
-    return { n, theme, name: FLOOR_NAMES[n - 1], rooms, start, key };
+    return { n, theme, name: (CHAPTERS[theme] || {}).name || theme, rooms, start, key };
   }
 
   /* Enemies come in camps: one encounter per camp, each camp around its own
@@ -628,7 +1091,9 @@
     const cap = 6 + 2 * n; // never more than this many in one room
     const reach = reachMap(room.cols, room.rows, (x, y) => { const c = room.grid[y][x]; return !!(c && (GAME.TILES[c.type].solid || GAME.TILES[c.type].pit)); });
     const doorsAt = Object.values(GAME.DOOR_POS);
-    const free = GAME.freeTiles({ room }).filter((f) => reach.has(f.tx + ',' + f.ty) && doorsAt.every((d) => Math.hypot(f.x - d.x, f.y - d.y) > 190));
+    // never on a trap or a belt (the new chapters' hazard props)
+    const trap = new Set(room.props.filter((pr) => pr.kind && pr.kind !== 'hz' && pr.kind !== 'beltLatch' && pr.kind !== 'pedestal').map((pr) => Math.floor((pr.x - FL.x0) / T) + ',' + Math.floor((pr.y - 20 - FL.y0) / T))); // (not GAME.tileAt: that reads the room you're in)
+    const free = GAME.freeTiles({ room }).filter((f) => reach.has(f.tx + ',' + f.ty) && !trap.has(f.tx + ',' + f.ty) && doorsAt.every((d) => Math.hypot(f.x - d.x, f.y - d.y) > 190));
     if (!free.length) { room.cleared = true; return; }
     // camp spots: split the room along its long side
     const wide = room.cols >= room.rows, spots = [];
@@ -691,13 +1156,9 @@
   GAME.Floor.newRun = (o = {}) => {
     const seed = o.seed || ((Math.random() * 1e9) | 0);
     G.run = { seed, floorNum: 0, kills: 0, hits: 0, time: 0, itemsTaken: [], lootRng: GAME.RNG(seed ^ 0x5bd1e995), deathBy: null, mapRevealed: false, shopDiscount: 1, seen: [] };
-    // floors 2 and 3: two DIFFERENT mid-bosses, rotating every run (S+O, O+W, W+S, ...)
-    const M = GAME.MID_BOSSES || [];
-    if (M.length >= 2) {
-      const sv = GAME.Save ? GAME.Save.get() : {}, k = (sv.bossCycle || 0) % M.length;
-      G.run.midBosses = o.midBosses || [M[k], M[(k + 1) % M.length]];
-      if (GAME.Save && !o.midBosses) { sv.bossCycle = (sv.bossCycle || 0) + 1; GAME.Save.set(sv); }
-    }
+    // which chapter each floor is this run (floor 2: mines or reactor; 3 and 4: two different new chapters)
+    G.run.plan = rollPlan(GAME.RNG((seed ^ 0x2f6b1d3) >>> 0), o.plan);
+    G.run.lastFloor = LAST;
     const who = o.skin || G.settings.skin || 'ranger';
     G.player = GAME.Player.create(who);
     const p = G.player;
@@ -721,7 +1182,7 @@
     GAME.sfx('item');
   };
   GAME.Floor.onBossDefeated = (room) => {
-    const final = G.run.floorNum >= 4;
+    const final = G.run.floorNum >= LAST;
     GAME.after(1.6, () => {
       if (G.room !== room) return;
       // the last boss ends the run: no item or pickup, just the way out
@@ -763,10 +1224,16 @@
   // debug / map review: walk into a fresh copy of a map (by name), optionally with its enemies
   GAME.Floor.debugMap = (name, o = {}) => {
     const want = String(name).toLowerCase().replace(/[^a-z]/g, '');
-    const map = LAYOUTS.concat(Object.values(ROOMS)).find((L) => L.name.toLowerCase().replace(/[^a-z]/g, '') === want) || LAYOUTS[0];
-    const n = G.run.floorNum || 1, theme = o.theme || THEMES[n - 1], rng = GAME.RNG(o.seed || 7);
-    const room = newRoom({ id: 'dbg' + Math.random(), gx: 99, gy: 99, type: 'normal', theme, seed: rng.int(1, 9999) }, map);
-    room.map = map; applyLayout(room, map, rng, theme);
+    const same = (L) => L.name.toLowerCase().replace(/[^a-z]/g, '') === want;
+    const nextTheme = Object.keys(NEXT).find((t) => NEXT[t].some(same)), arenaId = Object.keys(ARENAS).find((k) => same(ARENAS[k]));
+    const map = (nextTheme && NEXT[nextTheme].find(same)) || (arenaId && ARENAS[arenaId]) || LAYOUTS.concat(Object.values(ROOMS)).find(same) || LAYOUTS[0];
+    const n = G.run.floorNum || 1, rng = GAME.RNG(o.seed || 7);
+    const theme = nextTheme || (arenaId && THEMES.find((t) => CHAPTERS[t].arena === arenaId)) || o.theme || (G.run.plan && G.run.plan[n - 1]) || 'hangar';
+    const room = newRoom({ id: 'dbg' + Math.random(), gx: 99, gy: 99, type: arenaId ? 'boss' : 'normal', theme, seed: rng.int(1, 9999) }, map);
+    room.map = map;
+    if (nextTheme || arenaId) dress(room, map, arenaId ? { kind: 'boss', map: arenaId } : {});
+    else if (NEXT[theme]) dress(room, Object.assign({}, map, { rows: nextRows(map, theme) }));
+    else applyLayout(room, map, rng, theme);
     if (o.enemies) withRoom(room, () => populate(room, theme, n, rng)); else room.cleared = true;
     GAME.useRoom(room); G.player.x = CX(); G.player.y = FL.y1 - 70; G.mode = 'play';
     GAME.enterRoom(room); G.player.lockT = 0;
@@ -774,4 +1241,8 @@
   };
   GAME.Floor.NAMES = FLOOR_NAMES;
   GAME.Floor.THEMES = THEMES;
+  GAME.Floor.CHAPTERS = CHAPTERS;
+  GAME.Floor.PLAN = PLAN;
+  GAME.Floor.NEXT = NEXT;
+  GAME.Floor.ARENAS = ARENAS;
 })();

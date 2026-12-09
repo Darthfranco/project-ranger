@@ -426,7 +426,8 @@
   const ICE_R = { dd: '#2a5a7a', d: '#4f8fb4', b: '#8cc8e6', l: '#c4ecfa', ll: '#f2fcff' };
   const feetIn = (q, x, y, rx, ry) => ((q.x - x) / rx) ** 2 + ((q.y - y) / ry) ** 2 < 1;
   const hurtAll = (test, dmg, name) => { for (const q of GAME.players()) if (!q.dead && test(q)) GAME.asPlayer(q, () => GAME.damagePlayer(dmg, { name })); };
-  const DOORS = new Set(['6,0', '6,6', '0,3', '12,3']);
+  // the door tiles of the current room, any size (13x7 on game.html, bigger on mobile.html)
+  const isDoor = (tx, ty) => { const cx = (GAME.COLS - 1) / 2, cy = (GAME.ROWS - 1) / 2; return (tx === cx && (ty === 0 || ty === GAME.ROWS - 1)) || (ty === cy && (tx === 0 || tx === GAME.COLS - 1)); };
   function spikeCells() {
     const out = [], g = G.room.grid;
     for (let ty = 0; ty < GAME.ROWS; ty++) for (let tx = 0; tx < GAME.COLS; tx++) { const c = g[ty][tx]; if (c && c.type === 'rimespike') out.push([tx, ty, c]); }
@@ -440,7 +441,7 @@
     }
   }
   function canRaise(tx, ty, boss) {
-    if (tx < 0 || ty < 0 || tx >= GAME.COLS || ty >= GAME.ROWS || DOORS.has(tx + ',' + ty)) return false;
+    if (tx < 0 || ty < 0 || tx >= GAME.COLS || ty >= GAME.ROWS || isDoor(tx, ty)) return false;
     const cell = G.room.grid[ty][tx]; if (cell && !cell.broken) return false;
     const cx = FL.x0 + tx * 64 + 32, cy = FL.y0 + ty * 64 + 32;
     for (const q of GAME.players()) if (!q.dead && Math.abs(q.x - cx) < 58 && Math.abs(q.y - 8 - cy) < 54) return false;

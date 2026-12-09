@@ -503,9 +503,10 @@
     GAME.fxFn(2.6, (c, q) => {
       const a = seg(q, 0, 0.12) * (1 - seg(q, 0.8, 1));
       c.save(); c.globalAlpha *= a;
-      c.fillStyle = 'rgba(10,8,14,0.78)'; c.beginPath(); D.rr(c, 250, 318, 460, 62, 10); c.fill();
-      D.label(c, 'SHE RISES AGAIN', 480, 342 - 4 * (1 - easeOut(seg(q, 0, 0.2))), 24, '#ff7ab8', 'center');
-      D.label(c, 'the Hive Queen · reborn', 480, 366, 10, P.cream.d, 'center');
+      const x = CX(); // the room's middle (13x7 on game.html, bigger on mobile.html)
+      c.fillStyle = 'rgba(10,8,14,0.78)'; c.beginPath(); D.rr(c, x - 230, 318, 460, 62, 10); c.fill();
+      D.label(c, 'SHE RISES AGAIN', x, 342 - 4 * (1 - easeOut(seg(q, 0, 0.2))), 24, '#ff7ab8', 'center');
+      D.label(c, 'the Hive Queen · reborn', x, 366, 10, P.cream.d, 'center');
       c.restore();
     });
   }

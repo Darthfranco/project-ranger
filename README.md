@@ -62,12 +62,26 @@ of `game.html`'s phone layout. Characters, items, enemies, bosses, unlocks and t
   (one encounter each, spread across the room, never at a door). Pedestals, shop, hatch, tutorial hints and the start
   spot are all placed relative to the room's size. `GAME.Floor.checkLayouts()` validates every map (odd size, door space
   clear, no sealed pockets).
+- **The run** is `game.html`'s five floors (same chapters, bosses, floor scaling and enemy arrivals; `CHAPTERS` / `PLAN` in
+  `src/mobile/floor.js` mirror `src/game/floor.js`, so change both). The Slag Foundry, Cryo Vault and Spore Garden have
+  their own phone-sized maps, 9 each in the same five sizes (`NEXT`: Slag Bridges, Ingot Yard, Belt Loop, Molten Cross,
+  Conveyor Works, Slag Lake, Furnace Hall, Smelter Shaft, Foundry Floor · Ice Rink, Pod Rows, Frost Corridors, Cold
+  Storage, Shatter Field, Glacier, Freezer Line, Cryo Stack, Ice Palace · Flytrap Lanes, Planter Maze, Spore Ring, Garden
+  Beds, Pod Field, Overgrown Court, Hedge Walk, Root Shaft, Wild Garden), and the four guardians fight in 17×9 versions of
+  their arenas (`ARENAS`: Crucible Pit, Specimen Hall, Harrower Garden, The Throne Hive). Their start, item, shop and
+  secret rooms use the chapter's own cover. `GAME.NEXT.dressRoom` lays them out (tiles, traps, ice); `checkLayouts()` also
+  keeps every trap (grate, frost vent, snapjaw) out of the 5×4 tiles in front of each door and allows 5 traps a room
+  (6 in the big ones). Camps never spawn on a trap or a belt.
 - **Debug**: `mobile.html?room=<map name>` walks into a fresh copy of that map (`&enemies` adds its camps). `?stay` stops
   the auto-pause when the page loses focus. `?fresh` skips the browser cache. The other `game.html` params work too.
-  `GAME.Cam.debugVH = 1500` shows a whole room.
+  `GAME.Cam.debugVH = 1500` shows a whole room. `mobile.html?seed=5&go&floors=hangar,reactor,cryo,foundry,hive` forces the
+  run's chapters (like `game.html`).
 - **Tests**: `tools/mobiletest.html` (every map valid, every room entered from every door without starting inside
-  anything, camps on reachable floor away from doors, camera on the room, three full runs covering every mid-boss pair,
-  victory). `tools/mapsheet.sh out.png ["enemies=1&k=0.5"]` renders every map whole on one contact sheet.
+  anything, camps on reachable floor and never on a trap, away from doors, camera on the room, three full five-floor runs
+  covering both floor-2 chapters and each new chapter on floor 3 and on floor 4, victory). `tools/mapsheet.sh out.png
+  ["enemies=1&k=0.5"]` renders every map whole on one contact sheet; `&theme=foundry|cryo|overgrowth` shows that chapter's
+  maps and arena, `&theme=arenas` every guardian arena (`mobile.html?seed=5&go&layout=desktop&mapsheet=1&theme=cryo` shows
+  it in a browser).
 - **Under the hood**: rooms can be any odd size. `ART.ROOMS.setSize(cols, rows)` and `GAME.makeRoom({cols, rows})` /
   `GAME.useRoom(room)` switch the room art and the engine (`FL`, `DOOR_POS`, `COLS`, `ROWS`, `RW`, `RH`); the default
   13×7 keeps `game.html` pixel-identical. A new item, enemy or boss works in both versions as long as it uses `FL`,
@@ -251,7 +265,7 @@ How it fits together:
 |---|---|---|
 | Hero | 4 | Ranger rig with 16 states (idle, walk, shoot, walk+shoot with independent aim, hurt, death, pickup, teleport in/out, fall, victory, jetpack, grenade, use item, low HP, sad) × 4 facings, 13 visor expressions, turnaround, 9 playable characters (crew lineup sheet) |
 | Enemies | 19 | buzzlet, stinger, spitter, shambler, polyp, gloop, larva, skitter, leaper, shellback, broodsac, volatile, burrower, husk, plus the newer tumbler, prismid, shroud, psion, phalanx. Each has idle/move/attack/hurt/death, plus an elite recolor (`variant: 1`) |
-| Bosses | 13 | Gorger, Hive Matriarch, Segmentor (head/body/tail/chain), Warden mech, Crucible, Rimemaw, Harrower, Hive Queen; the Brood Queen + Claw + Hive Heart (mobile.html's final boss). Each has telegraphed attacks, an enrage or phase change, and a big death |
+| Bosses | 13 | Gorger, Hive Matriarch, Segmentor (head/body/tail/chain), Warden mech, Crucible, Rimemaw, Harrower, Hive Queen; the Brood Queen + Claw + Hive Heart (mobile.html's old final boss, out of the run now). Each has telegraphed attacks, an enrage or phase change, and a big death |
 | Upgrades | 53 | 10 stat, 21 shot modifiers, 8 defense/utility, 8 actives, 6 familiars (incl. Nibbles the space hamster) |
 | Pickups | 28 | health/shield/overcharge hearts, credit chips (1/5/10), grenades, keycards, battery, 4 chest types, data shards, stims, salvage |
 | Room kit | 45 + 8 rooms | 4 themed tilesets (Hangar, Mines, Reactor, Hive), 7 door types, 9 obstacles, 4 traps, 5 props; composed rooms for each theme plus treasure, shop, boss, and boss-cleared |
@@ -334,8 +348,8 @@ Runtime APIs for the game: `ART.draw`, `ART.ROOMS` (layered room drawing), `ART.
   nothing but the exit portal: the run is over.
 - Floors 3-5: the guardians are big and stand near the top of their room, so a boss room is never entered
   through its top wall (the map picks the farthest dead end whose door is on the bottom, left or right).
-- `mobile.html` keeps its 4-floor run: Hangar, then the Segmentor and Warden over floors 2-3 (floor 3 ELITE),
-  then the Brood Queen.
+- `mobile.html` plays the same five floors on its own phone-sized maps (see "Mobile version"). The Brood Queen, its
+  old final boss, is no longer in any run (`GAME.BossTable` still lists her for the tools).
 - Entering any room never starts you inside something that hurts on touch: if you'd land in a boss
   (or any contact enemy), `GAME.unstickPlayers()` moves you to the nearest open floor well clear of it.
   (mobile.html) The Hive Heart, the Brood Queen's second phase, marks where it will burst out and blows you clear when it rises.
