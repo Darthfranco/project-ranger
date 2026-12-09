@@ -14,7 +14,7 @@
   const q = new URLSearchParams(location.search);
   const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('load fail', e.src); next(); }; document.head.appendChild(e); }; next(); };
   const s0 = document.createElement('script'); s0.src = '../manifest.js'; s0.onload = () => {
-    load(ART_SCRIPTS.concat(['proposals/kit.js', 'proposals/art_enemies.js', 'proposals/art_bosses.js', 'proposals/art_maps.js', 'proposals/art_rimemaw.js', 'proposals/art_queen.js']), '../', run);
+    load(ART_SCRIPTS, '../', run);
   }; document.head.appendChild(s0);
   function run() {
     const ART = window.ART, K = ART.NEXT, D = ART.D;

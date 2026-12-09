@@ -17,7 +17,7 @@ function run(){
   const killAll=(room)=>{ for(let k=0;k<40;k++){ room.enemies.filter(e=>!e.dead&&!e.hidden&&e.type!=='fx_timer').forEach(e=>{e.invuln=false;e.intangible=false;GAME.killEnemy(e);}); heal(); GAME.simulate(0.5); if(room.cleared) return k; } return -1; };
   const camOk=()=>{ const C=GAME.Cam; return C.x>=-40&&C.x<=GAME.RW+40&&C.y>=-60&&C.y<=GAME.RH+70; };
   const sizes={}; let botKills=0, spawns=0, entries=0;
-  for(const mids of [['segmentor','overseer'],['overseer','warden'],['warden','segmentor']]){
+  for(const mids of [['segmentor','warden'],['warden','segmentor']]){
     GAME.Floor.newRun({seed, skin: Q.get('skin')||'ranger', midBosses: mids}); bot();
     for(let n=1;n<=4;n++){
       if(n>1) GAME.Floor.enterFloor(n); heal();

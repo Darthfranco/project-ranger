@@ -12,8 +12,9 @@ Open `index.html` in Chrome (double-click works), or serve the folder:
 python3 -m http.server 8765
 ```
 
-- `game.html`: **the game**. Pick a marine on the title screen and press Enter. Four floors (Hangar → Mines →
-  Reactor → Hive) of procedurally generated rooms, with a boss on each and the Hive Heart at the end.
+- `game.html`: **the game**. Pick a marine on the title screen and press Enter. Five floors of procedurally
+  generated rooms with a boss on each: Hangar → Mines or Reactor → two of Slag Foundry / Cryo Vault / Spore
+  Garden → the Hive, where the Hive Queen waits (see "Floors, doors and keys").
   WASD to move, arrow keys to shoot, E for a grenade, Space for the active item, Esc to pause, Tab for stats, M to mute.
   Gamepads work too. `game.html?seed=123` starts a fixed-seed run.
 - `mobile.html`: **the mobile version** (see below): the same game with all-new, bigger maps and a zoomed-in,
@@ -105,7 +106,10 @@ src/game/player.js  movement, twin-stick shooting pipeline, item stats/hooks, fa
 src/game/enemies.js alien AI + encounter tables      src/game/bosses.js  boss AI + boss table
 src/game/items.js   all upgrade effects, weapons, familiars, consumables, item pools
 src/game/characters.js the playable crew: stats, starting gear, special rules
-src/game/floor.js   floor map generation, room layouts, treasure/shop/secret/boss rooms
+src/game/floor.js   the 5-floor run plan, floor map generation, room layouts, treasure/shop/secret/boss rooms
+src/game/next_*.js  floors 3-5 content: map rules + traps (next_maps), the 5 newer aliens (next_enemies),
+                    Crucible / Harrower / Rimemaw (next_bosses), the Hive Queen (hive_queen.js); art in src/art/next_*.js
+src/proposals/      test pages for that content: showcase.html (art), sheet.html, arena.html (single-stage fights)
 src/game/ui.js      title, HUD, boss intro, pause, death, victory
 src/game/touch.js   phone / iPhone Duo layouts, touch controls, controller prompts (game.html only)
 src/mobile/         mobile.html only: floor.js (the new maps), camera.js (camera, HUD, fair fights), touch.js (full-screen controls)
@@ -225,8 +229,8 @@ How it fits together:
 | Category | Count | Highlights |
 |---|---|---|
 | Hero | 4 | Ranger rig with 16 states (idle, walk, shoot, walk+shoot with independent aim, hurt, death, pickup, teleport in/out, fall, victory, jetpack, grenade, use item, low HP, sad) × 4 facings, 13 visor expressions, turnaround, 9 playable characters (crew lineup sheet) |
-| Enemies | 14 | buzzlet, stinger, spitter, shambler, polyp, gloop, larva, skitter, leaper, shellback, broodsac, volatile, burrower, husk. Each has idle/move/attack/hurt/death, plus an elite recolor (`variant: 1`) |
-| Bosses | 11 | Gorger, Hive Matriarch, Segmentor (head/body/tail/chain), Overseer, Warden mech, Brood Queen + Claw + Hive Heart. Each has two telegraphed attacks, an enrage state, and a big death |
+| Enemies | 19 | buzzlet, stinger, spitter, shambler, polyp, gloop, larva, skitter, leaper, shellback, broodsac, volatile, burrower, husk, plus the newer tumbler, prismid, shroud, psion, phalanx. Each has idle/move/attack/hurt/death, plus an elite recolor (`variant: 1`) |
+| Bosses | 13 | Gorger, Hive Matriarch, Segmentor (head/body/tail/chain), Warden mech, Crucible, Rimemaw, Harrower, Hive Queen; the Brood Queen + Claw + Hive Heart (mobile.html's final boss). Each has telegraphed attacks, an enrage or phase change, and a big death |
 | Upgrades | 53 | 10 stat, 21 shot modifiers, 8 defense/utility, 8 actives, 6 familiars (incl. Nibbles the space hamster) |
 | Pickups | 28 | health/shield/overcharge hearts, credit chips (1/5/10), grenades, keycards, battery, 4 chest types, data shards, stims, salvage |
 | Room kit | 45 + 8 rooms | 4 themed tilesets (Hangar, Mines, Reactor, Hive), 7 door types, 9 obstacles, 4 traps, 5 props; composed rooms for each theme plus treasure, shop, boss, and boss-cleared |
@@ -272,7 +276,7 @@ Runtime APIs for the game: `ART.draw`, `ART.ROOMS` (layered room drawing), `ART.
 - `tools/runtest.html`: full-run regression (every room, every boss, exits, victory); add `?skin=<id>` to run it as any character. `tools/aimtest.html`: every aimed round must hit.
   `tools/crewtest.html`: every character starts with the right kit, fires, and follows its special rules.
   `tools/menutest.html`: title → character select → deploy, by keyboard and by mouse.
-  `tools/bosstest.html`: floors 2/3 never repeat a boss and the pair rotates each run; floor-3 bosses are ELITE; final-floor layouts never put a door behind the Brood Queen; every boss entered through every wall (solo and twins) never lands you inside it; the Hive Heart never surfaces onto you. `?off=1` turns the safety check off to show what it prevents.
+  `tools/bosstest.html` (written for the old 4-floor run, so its floor 2-3 rotation and final-floor checks are out of date): floors 2/3 never repeat a boss and the pair rotates each run; floor-3 bosses are ELITE; final-floor layouts never put a door behind the Brood Queen; every boss entered through every wall (solo and twins) never lands you inside it; the Hive Heart never surfaces onto you. `?off=1` turns the safety check off to show what it prevents.
   `tools/unlocktest.html`: fresh save → every unlock rule (Crew II gate, streak, Crew II items) → locked Crew II tab → Dev Mode on/off → locked characters can't deploy.
   `tools/newstuff.html`: Overclock heat/lockout timing, Infinite Ordnance, Skeleton Keycard (doors, chests, no drops), Rapid Stim, Scanner secrets, active swaps keep charge, Orbital reticle stays, Fuse bombs, Forge armor damage + drops + Plate Forge, Fuse/Forge unlocks.
   `tools/page2test.html`: Null absorb + black hole, Hollow maul + soul split + tether, Vesper wisps + soul pay, Rook & Raze (own HP/items, shared credits, one dies = run over), decoy targeting.
@@ -287,18 +291,33 @@ Runtime APIs for the game: `ART.draw`, `ART.ROOMS` (layered room drawing), `ART.
   teal = shop) with a hazard bar and a keycard plate across them, plus a floating keycard badge in the
   room: gold "USES 1 KEYCARD" when you can open it, red "NEED A KEYCARD" when you can't. Walk into
   the door after the room is clear to spend a keycard.
-- Floor bosses: floor 1 is the Gorger or the Hive Matriarch. Floors 2 and 3 always get two **different** bosses from
-  Segmentor, Overseer and Warden (W7), rotating every run (Segmentor > Overseer, Overseer > Warden, Warden > Segmentor, ...;
-  the rotation lives in the save as `bossCycle`). Whichever one is on floor 3 is **ELITE**: +15% HP on top of the floor-3
-  scaling, everything 15% faster, it enrages earlier (55%) and harder, fires extra shots, and wears a gold aura with a gold
-  "ELITE" name on the intro card and boss bar. Floor 4 is the Brood Queen.
-- Bosses on floors 1–3 leave an item pedestal and a heart or shield. The last boss (floor 4) leaves
+- The run is five floors (`GAME.Floor.PLAN`, rolled from the seed into `G.run.plan`):
+
+  | Floor | Map | Boss |
+  |---|---|---|
+  | 1 | Hangar Deck | the Gorger or the Hive Matriarch |
+  | 2 | Mining Shafts **or** Reactor Core | the Segmentor / Warden W7 |
+  | 3, 4 | two **different** of Slag Foundry, Cryo Vault, Spore Garden | the Crucible / Rimemaw / Harrower |
+  | 5 | The Hive | the Hive Queen |
+
+  `game.html?go&floors=hangar,reactor,cryo,foundry,hive` forces a plan (tests).
+- Boss scaling: floors 1-2 work as before (HP by floor). The floor 3-4 guardians and the Queen are tuned for a
+  fresh character and scale with the floor they're met on (`next_bosses.js` FLOOR_TUNE): floor 3 ×1.3 HP; floor 4
+  ×1.6 HP and **ELITE** (its whole act clock 10% faster, gold aura, "ELITE" on the intro card and boss bar);
+  the Queen ×1.35 HP (both her lives).
+- Newer aliens join floor by floor (`GAME.Encounters.NEED`): Tumbler from floor 2, Prismid + Shroud from 3,
+  Psion from 4, Phalanx on 5, on top of the usual +12% HP per floor and champion chance.
+- New chapter rooms (`ART.NEXT.LAYOUTS`, 10 per theme): every door tile stays open, no trap next to an entrance.
+  Grates and frost vents go quiet once a room is cleared; snapjaws stay armed like floor spikes.
+- Bosses on floors 1–4 leave an item pedestal and a heart or shield. The last boss (floor 5) leaves
   nothing but the exit portal: the run is over.
-- Floor 4: the Brood Queen fills the top of her room, so her room is never entered through its top
-  wall (the map picks the farthest dead end whose door is on the bottom, left or right).
+- Floors 3-5: the guardians are big and stand near the top of their room, so a boss room is never entered
+  through its top wall (the map picks the farthest dead end whose door is on the bottom, left or right).
+- `mobile.html` keeps its 4-floor run: Hangar, then the Segmentor and Warden over floors 2-3 (floor 3 ELITE),
+  then the Brood Queen.
 - Entering any room never starts you inside something that hurts on touch: if you'd land in a boss
   (or any contact enemy), `GAME.unstickPlayers()` moves you to the nearest open floor well clear of it.
-  The Hive Heart (the Queen's second phase) marks where it will burst out and blows you clear when it rises.
+  (mobile.html) The Hive Heart, the Brood Queen's second phase, marks where it will burst out and blows you clear when it rises.
 - `game.html?seed=8&go&floor=2&nextto=treasure&locked=1` drops you next to a locked door (debug).
 
 ## Collision rule

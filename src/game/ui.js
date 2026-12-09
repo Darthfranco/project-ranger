@@ -545,7 +545,7 @@
       if (pad) D.label(c, pad, px + pw - 48, y, 10, P.cream.d, 'right');
     });
     D.label(c, 'Clear each room to open the doors. Grab upgrades, find the boss,', W / 2, py + ph - 56, 10, P.cream.b);
-    D.label(c, 'drop through the hatch. Four floors down to the Hive Heart.', W / 2, py + ph - 40, 10, P.cream.b);
+    D.label(c, 'drop through the hatch. Five floors down to the Hive Queen.', W / 2, py + ph - 40, 10, P.cream.b);
     D.label(c, 'CLICK OR PRESS ENTER TO CLOSE', W / 2, py + ph - 16, 9, P.cream.dd);
     c.restore();
   }
@@ -581,7 +581,7 @@
     c.beginPath(); chamfer(c, px + 36, ty - bh / 2, pw - 72, bh, 8); c.fillStyle = 'rgba(61,44,20,0.95)'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = P.gold.l; c.stroke();
     D.label(c, 'CONTROLLER RECOMMENDED FOR THE BEST EXPERIENCE', W / 2, ty - (big ? 9 : 5), 12, P.gold.l);
     D.labelFit(c, 'Pair an Xbox, PlayStation or MFi controller over Bluetooth, then press any button.', W / 2, ty + (big ? 12 : 10), 9, P.cream.b, 'center', pw - 96);
-    D.labelFit(c, 'Clear each room to open the doors. Four floors down to the Hive Heart.', W / 2, py + ph - (big ? 50 : 40), 10, P.cream.b, 'center', pw - 60);
+    D.labelFit(c, 'Clear each room to open the doors. Five floors down to the Hive Queen.', W / 2, py + ph - (big ? 50 : 40), 10, P.cream.b, 'center', pw - 60);
     D.label(c, 'TAP ANYWHERE TO CLOSE', W / 2, py + ph - (big ? 20 : 16), 9, P.cream.dd);
     c.restore();
   }

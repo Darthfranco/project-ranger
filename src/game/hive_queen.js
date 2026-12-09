@@ -1,6 +1,6 @@
 /* =====================================================================
-   PROPOSALS · THE HIVE QUEEN, reimagined final boss (arena only; the
-   real game still runs brood_queen + hive_heart from game/bosses.js).
+   THE HIVE QUEEN — the final boss (floor 5). She replaced the Brood Queen
+   + Hive Heart (still defined in game/bosses.js, used only by mobile.html).
 
    A duel, not a bullet hell: few projectiles, every attack has a clear
    tell, and every big attack leaves her open afterward.
@@ -187,7 +187,7 @@
       e.noMove = true; e.noDamp = true; e.steer = true; e.extra = e.extra || {}; e.bossGroup = 'hive_queen';
       Object.assign(e.data, { f: {}, fx: [], shoves: [], n: 0, wait: 1.6, form: 1, lift: 0, liftTo: 0, liftK: 6, spd: 1, side: 1, sideT: 0 });
       hpScale(e); e.data.hpK = e.maxHp / HP1;
-      Object.assign(e.extra, { form: 1, lift: 0, title: TITLE[1], marks: [PH2] });
+      Object.assign(e.extra, { form: 1, lift: 0, title: TITLE[1], marks: [PH2] }); e.title = TITLE[1]; // e.title: the game's boss bar
       hitbox(e);
       setAct(e, 'court', 'idle');
     },
@@ -399,7 +399,7 @@
             if (d.at > 1.6 && once(e, 'beat')) GAME.sfx('charge');
             break;
           }
-          if (once(e, 'rise')) { e.play('crownbreak'); e.extra.pulse = 0; e.extra.title = TITLE[3]; e.extra.marks = []; e.maxHp = Math.max(1, Math.round(HP2 * d.hpK)); GAME.sfx('bossroar'); }
+          if (once(e, 'rise')) { e.play('crownbreak'); e.extra.pulse = 0; e.extra.title = e.title = TITLE[3]; e.extra.marks = []; e.maxHp = Math.max(1, Math.round(HP2 * d.hpK)); if (G.room && G.room.bossMax) G.room.bossMax.hive_queen = 0; /* the bar refills to her new max */ GAME.sfx('bossroar'); }
           const q = animP(e);
           e.hp = Math.max(0.01, e.maxHp * seg(q, 0.25, 0.9));
           if (q >= 0.3 && once(e, 'crash')) { GAME.shake(1); GAME.sfx('boom'); GAME.hitstop(0.1); shove(e, e.x, e.y, 170, 360); }

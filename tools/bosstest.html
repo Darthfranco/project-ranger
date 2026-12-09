@@ -20,7 +20,7 @@ function run(){
     }
     log.push('floor-4 boss door sides over 300 seeds: '+JSON.stringify(sides));
     // 2) every boss, entered through every wall (even ones the map never makes): no hit while standing still
-    const bosses=['gorger','hive_matriarch','segmentor','overseer','warden','brood_queen'];
+    const bosses=['gorger','hive_matriarch','segmentor','warden','brood_queen'];
     const fails=[];
     for(const type of bosses) for(const side of SIDES) for(const skin of ['ranger','twins']){
       GAME.Floor.newRun({seed:5,skin}); GAME.Floor.enterFloor(4);
@@ -74,7 +74,7 @@ function run(){
       }
       log.push(`mid-bosses over 9 runs (floor2>floor3): ${seen.join(' | ')}; same boss twice in one run: ${same.length?same.join(','):'never'}`);
       const rows=[];
-      for(const type of ['segmentor','overseer','warden']) for(const fl of [2,3]){
+      for(const type of ['segmentor','warden']) for(const fl of [2,3]){
         GAME.Floor.newRun({seed:7,skin:'ranger'}); GAME.Floor.enterFloor(fl);
         const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss'); r.visited=false; r.cleared=false; r.enemies=[]; r.spawns=[]; r.onFirstEnter=(rr)=>GAME.spawnBoss(type,rr);
         G.mode='play'; GAME.enterRoom(r,'bottom'); const ib=G.intro&&G.intro.boss; if(G.mode==='intro'){G.mode='play';G.intro=null;}
@@ -83,10 +83,10 @@ function run(){
       }
       log.push('boss by floor: '+rows.join(' | '));
       // the elite fight still renders (aura, bar, intro card) with no errors
-      GAME.Floor.newRun({seed:7,skin:'ranger',midBosses:['segmentor','overseer']}); GAME.Floor.enterFloor(3);
+      GAME.Floor.newRun({seed:7,skin:'ranger',midBosses:['segmentor','warden']}); GAME.Floor.enterFloor(3);
       const r=[...G.run.floor.rooms.values()].find(x=>x.type==='boss'); G.mode='play'; GAME.enterRoom(r,'bottom');
       const cv=document.createElement('canvas'); cv.width=960; cv.height=576; GAME.renderTo(cv,1); G.intro.t=1.5; GAME.renderTo(cv,1); G.mode='play'; G.intro=null; GAME.simulate(2); GAME.renderTo(cv,1);
-      log.push('elite overseer room renders; enraged at 55%: '+(()=>{ const e=G.room.enemies.find(x=>x.type==='overseer'); e.hp=e.maxHp*0.5; GAME.simulate(0.1); return e.data.enraged+' spd='+e.data.spd; })()); }
+      log.push('elite warden room renders; enraged at 55%: '+(()=>{ const e=G.room.enemies.find(x=>x.type==='warden'); e.hp=e.maxHp*0.5; GAME.simulate(0.1); return e.data.enraged+' spd='+e.data.spd; })()); }
   }catch(e){ errs.push(String(e.stack||e).slice(0,400)); }
   document.getElementById('out').textContent=JSON.stringify({log,errs:errs.slice(0,6)});
 }

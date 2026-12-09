@@ -59,7 +59,7 @@
 </style></head><body>
 <header>
   <h1>New content proposals <small>3 maps · 4 bosses · 5 enemies</small></h1>
-  <p class="lede">Concepts in the house style, built on the real engine but <b>not added to the game</b>. Every preview below is the actual in-game art animating; hit <b>PLAY</b> to fight it in a test arena.</p>
+  <p class="lede">Content for floors 2-5, <b>now in the game</b> (game.html). Every preview below is the actual in-game art animating; hit <b>PLAY</b> to fight it in a test arena.</p>
   <div class="bar">
     <label>Play as <select id="char"></select></label>
     <label><input type="checkbox" id="god"> God mode</label>
@@ -149,7 +149,7 @@
 
   /* ------------------------------------------------------------ boot the art */
   const load = (list, base, done) => { let i = 0; const next = () => { if (i >= list.length) return done(); const e = document.createElement('script'); e.src = base + list[i++]; e.onload = next; e.onerror = () => { console.error('load fail', e.src); next(); }; document.head.appendChild(e); }; next(); };
-  const s0 = document.createElement('script'); s0.src = '../manifest.js'; s0.onload = () => load(ART_SCRIPTS.concat(['proposals/kit.js', 'proposals/art_enemies.js', 'proposals/art_bosses.js', 'proposals/art_maps.js', 'proposals/art_rimemaw.js', 'proposals/art_queen.js']), '../', run); document.head.appendChild(s0);
+  const s0 = document.createElement('script'); s0.src = '../manifest.js'; s0.onload = () => load(ART_SCRIPTS, '../', run); document.head.appendChild(s0);
 
   const $ = (id) => document.getElementById(id);
   const pref = JSON.parse(localStorage.getItem('rangerProposals') || '{}');

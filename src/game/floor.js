@@ -2,18 +2,49 @@
    FLOORS — run setup, floor generation (room map), room layouts,
    special rooms (treasure / shop / boss / secret), pedestals, exits.
 
-   GAME.Floor.newRun({seed, skin})   start a fresh run on floor 1
-   GAME.Floor.enterFloor(n)          generate + enter floor n (1..4)
+   GAME.Floor.newRun({seed, skin, plan})   start a fresh run on floor 1
+                                     (plan: five theme ids to force, e.g. for tests)
+   GAME.Floor.enterFloor(n)          generate + enter floor n (1..5)
    GAME.Floor.spawnItemPedestal(x, y, pool, o)   adds a pedestal prop with an item
-   GAME.Floor.onBossDefeated(room)   reward + hatch (or extraction beam on floor 4)
+   GAME.Floor.onBossDefeated(room)   reward + hatch (or extraction beam on floor 5)
    GAME.Floor.teleportRandom()       jump to a random visited room
    GAME.Floor.mapRooms()             minimap data for the HUD
    ===================================================================== */
 (function () {
   const GAME = window.GAME, ART = window.ART, P = ART.P, D = ART.D, A = ART.A;
   const G = GAME.G, FL = GAME.FL;
-  const THEMES = ['hangar', 'mines', 'reactor', 'hive'];
-  const FLOOR_NAMES = ['Hangar Deck', 'Mining Shafts', 'Reactor Core', 'The Hive'];
+  /* ------------------------------------------------------------ the run: five floors
+     1     Hangar Deck                          the Gorger or the Hive Matriarch
+     2     Mining Shafts or Reactor Core        the Segmentor / Warden W7
+     3, 4  two of Slag Foundry / Cryo Vault /   the Crucible / Rimemaw / Harrower
+           Spore Garden (never the same twice)  (floor 4's is ELITE: next_bosses.js)
+     5     The Hive                             the Hive Queen
+     The new chapters (ART.NEXT.LAYOUTS) are dressed by GAME.NEXT.dressRoom: their
+     tiles, traps and ice. Their guardians fight in the arena maps from ART.NEXT.MAPS. */
+  const CHAPTERS = {
+    hangar: { name: 'Hangar Deck', bosses: ['gorger', 'hive_matriarch'] },
+    mines: { name: 'Mining Shafts', bosses: ['segmentor'] },
+    reactor: { name: 'Reactor Core', bosses: ['warden'] },
+    foundry: { name: 'The Slag Foundry', bosses: ['crucible'], arena: 'crucible_arena' },
+    cryo: { name: 'The Cryo Vault', bosses: ['rimemaw'], arena: 'rimemaw_arena' },
+    overgrowth: { name: 'The Spore Garden', bosses: ['harrower'], arena: 'harrower_arena' },
+    hive: { name: 'The Hive', bosses: ['hive_queen'], arena: 'queen_throne' },
+  };
+  const PLAN = [['hangar'], ['mines', 'reactor'], ['foundry', 'cryo', 'overgrowth'], ['foundry', 'cryo', 'overgrowth'], ['hive']];
+  const LAST = PLAN.length;
+  const THEMES = Object.keys(CHAPTERS);
+  const FLOOR_NAMES = THEMES.map((t) => CHAPTERS[t].name);
+  // this run's theme per floor; a forced plan (tests) wins where it names a valid option
+  function rollPlan(rng, forced) {
+    const out = [];
+    PLAN.forEach((opts, i) => {
+      const f = forced && forced[i];
+      out.push(f && opts.includes(f) ? f : rng.pick(opts.filter((t) => !out.includes(t))));
+    });
+    return out;
+  }
+  const NX = () => GAME.NEXT, KX = () => ART.NEXT;
+  const isNext = (theme) => !!(KX() && KX().LAYOUTS && KX().LAYOUTS[theme] && NX() && NX().dressRoom);
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
 
   /* ------------------------------------------------------------ layouts
@@ -223,9 +254,12 @@
 
   /* ------------------------------------------------------------ build rooms */
   function buildFloor(n, rng) {
-    const theme = THEMES[n - 1] || 'hive';
+    const theme = (G.run.plan && G.run.plan[n - 1]) || PLAN[Math.min(n, LAST) - 1][0];
+    const next = isNext(theme);
     const size = Math.min(18, 7 + n * 2 + rng.int(0, 2));
-    const { cells, key } = genMap(size, rng, { itemNextToStart: n === 1, bossNotFromTop: n >= 4 });
+    // floors 3+: the guardians are big and stand near the top of their room, so the
+    // boss room is never entered through its top wall
+    const { cells, key } = genMap(size, rng, { itemNextToStart: n === 1, bossNotFromTop: n >= 3 });
     const rooms = new Map();
     let i = 0;
     for (const c of cells.values()) {
@@ -250,17 +284,21 @@
       }
     }
     // contents
-    const layouts = rng.shuffle(LAYOUTS.slice(1).map((l, j) => j + 1));
+    const POOL = next ? KX().LAYOUTS[theme] : LAYOUTS;
+    const layouts = rng.shuffle(POOL.map((l, j) => j).filter((j) => next || j > 0));
     let li = 0;
+    const dress = (room, rows, o = {}) => NX().dressRoom(room, rows, Object.assign({ keep: DOOR_CLEAR }, o));
     for (const room of rooms.values()) {
       if (room.type === 'normal') {
-        applyLayout(room, LAYOUTS[layouts[li++ % layouts.length]], rng, theme);
+        const rows = POOL[layouts[li++ % layouts.length]];
+        if (next) dress(room, rows); else applyLayout(room, rows, rng, theme);
         populate(room, theme, n, rng);
       } else if (room.type === 'start') {
         if (n === 1) room.paint = paintTutorial;
       } else if (room.type === 'treasure') {
         room.onFirstEnter = (r) => { r.props.push(pedestal(480, 290, rollItem('treasure'))); };
-        applyLayout(room, ['.............', '.m.........m.', '.............', '.............', '.............', '.m.........m.', '.............'], rng, theme);
+        if (next) { const X = KX().PILLAR[theme]; dress(room, ['.............', `.${X}.........${X}.`, '.............', '.............', '.............', `.${X}.........${X}.`, '.............']); }
+        else applyLayout(room, ['.............', '.m.........m.', '.............', '.............', '.............', '.m.........m.', '.............'], rng, theme);
       } else if (room.type === 'shop') {
         room.onFirstEnter = (r) => {
           const xs = [288, 416, 544, 672];
@@ -279,9 +317,10 @@
         };
         room.cleared = true;
       } else if (room.type === 'boss') {
-        const table = (GAME.BossTable && GAME.BossTable[n]) || [];
-        let bossType = table.length ? rng.pick(table) : null;
-        if ((n === 2 || n === 3) && G.run.midBosses) bossType = G.run.midBosses[n - 2];
+        const ch = CHAPTERS[theme] || {};
+        const bossType = ch.bosses && ch.bosses.length ? rng.pick(ch.bosses) : null;
+        const arena = ch.arena && KX() && KX().MAPS[ch.arena];
+        if (arena && NX() && NX().dressRoom) dress(room, arena.rows, { kind: 'boss', map: ch.arena });
         room.bossType = bossType;
         if (bossType && GAME.Enemies.defs[bossType]) {
           room.onFirstEnter = (r) => { if (GAME.spawnBoss) GAME.spawnBoss(bossType, r); else r.spawns.push({ type: bossType, x: 480, y: 240 }); };
@@ -290,7 +329,7 @@
       if (room.type !== 'normal' && room.type !== 'boss') room.cleared = room.type === 'start' || room.type === 'treasure' || room.type === 'shop' || room.type === 'secret';
     }
     const start = rooms.get(key(4, 4));
-    return { n, theme, name: FLOOR_NAMES[n - 1], rooms, start, key };
+    return { n, theme, name: (CHAPTERS[theme] || {}).name || theme, rooms, start, key };
   }
 
   function populate(room, theme, n, rng) {
@@ -300,7 +339,9 @@
       if (!avail.length) return;
       set = []; for (let i = 0; i < 2 + n; i++) set.push(rng.pick(avail));
     }
-    const free = rng.shuffle(GAME.freeTiles({ room }).filter((f) => f.tx > 1 && f.tx < 11));
+    // never spawn on a trap or a belt (the new chapters' hazard props)
+    const trap = new Set(room.props.filter((pr) => pr.kind && pr.kind !== 'hz' && pr.kind !== 'beltLatch' && pr.kind !== 'pedestal').map((pr) => { const t = GAME.tileAt(pr.x, pr.y - 20); return t.tx + ',' + t.ty; }));
+    const free = rng.shuffle(GAME.freeTiles({ room }).filter((f) => f.tx > 1 && f.tx < 11 && !trap.has(f.tx + ',' + f.ty)));
     set.forEach((type, i) => {
       if (!GAME.Enemies.defs[type]) return;
       const f = free[i % Math.max(1, free.length)]; if (!f) return;
@@ -342,13 +383,9 @@
   GAME.Floor.newRun = (o = {}) => {
     const seed = o.seed || ((Math.random() * 1e9) | 0);
     G.run = { seed, floorNum: 0, kills: 0, hits: 0, time: 0, itemsTaken: [], lootRng: GAME.RNG(seed ^ 0x5bd1e995), deathBy: null, mapRevealed: false, shopDiscount: 1, seen: [] };
-    // floors 2 and 3: two DIFFERENT mid-bosses, rotating every run (S+O, O+W, W+S, ...)
-    const M = GAME.MID_BOSSES || [];
-    if (M.length >= 2) {
-      const sv = GAME.Save ? GAME.Save.get() : {}, k = (sv.bossCycle || 0) % M.length;
-      G.run.midBosses = o.midBosses || [M[k], M[(k + 1) % M.length]];
-      if (GAME.Save && !o.midBosses) { sv.bossCycle = (sv.bossCycle || 0) + 1; GAME.Save.set(sv); }
-    }
+    // which chapter each floor is this run (floor 2: mines or reactor; 3 and 4: two different new chapters)
+    G.run.plan = rollPlan(GAME.RNG((seed ^ 0x2f6b1d3) >>> 0), o.plan);
+    G.run.lastFloor = LAST;
     const who = o.skin || G.settings.skin || 'ranger';
     G.player = GAME.Player.create(who);
     const p = G.player;
@@ -371,7 +408,7 @@
     GAME.sfx('item');
   };
   GAME.Floor.onBossDefeated = (room) => {
-    const final = G.run.floorNum >= 4;
+    const final = G.run.floorNum >= LAST;
     GAME.after(1.6, () => {
       if (G.room !== room) return;
       // the last boss ends the run: no item or pickup, just the way out
@@ -409,4 +446,6 @@
   GAME.Floor.LAYOUTS = LAYOUTS;
   GAME.Floor.NAMES = FLOOR_NAMES;
   GAME.Floor.THEMES = THEMES;
+  GAME.Floor.CHAPTERS = CHAPTERS;
+  GAME.Floor.PLAN = PLAN;
 })();

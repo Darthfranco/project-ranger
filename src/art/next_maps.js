@@ -1,5 +1,5 @@
 /* =====================================================================
-   PROPOSALS · MAPS — three new chapters drawn with the room kit's rules
+   NEXT MAPS — the floor 3-4 chapters, drawn with the room kit's rules
    (calm floors, 3/4 wall faces, ink outlines, light from the upper-left).
 
      foundry     The Slag Foundry  — molten channels, eruption grates, conveyors
@@ -8,15 +8,15 @@
      overgrowth  The Spore Garden  — spore pods (poison cloud when popped),
                                      snapjaws (floor flytraps), planters
 
-   NOT part of the game. Hooks in by wrapping ART.ROOMS.drawFloor /
+   Hooks in by wrapping ART.ROOMS.drawFloor /
    drawWallsBack / drawWallsFront / drawLighting for these three theme ids
    only (every other theme falls through to the original), and adds the
    themes to P.themes so doors pick up the colors.
 
    Hazards are tile-origin assets (x -32..32, y -58..6 = one floor tile),
    same convention as obstacle.pit / trap.spikes.
-   K.MAPS holds the room layouts (13x7) shared by the showcase previews
-   and the arena (src/proposals/game_maps.js).
+   K.MAPS holds the showcase rooms and boss arenas (13x7); K.LAYOUTS holds
+   every theme's normal rooms for real floors (game/next_maps.js builds them).
    ===================================================================== */
 (function () {
   const ART = window.ART, P = ART.P, D = ART.D, A = ART.A, K = ART.NEXT;
@@ -1133,7 +1133,53 @@
       rows: ['.............', '..W.......W..', '....J...J....', '.............', '....J...J....', '..w.......w..', '.............'],
     },
   };
-  // tile glyph -> what to put there (used by the showcase preview and the arena)
+  /* ---- every theme's normal rooms on a real floor (13x7, same glyphs as K.MAPS).
+     Checked by script: the 8 door tiles stay open, every floor tile connects,
+     no grate / snapjaw / frost vent next to an entrance, at most 4 damaging traps. */
+  K.LAYOUTS = {
+    // The Slag Foundry: slag channels (~), ingot stacks (I i), eruption grates (E), belts (< > ^ v)
+    foundry: [
+      ['.I.........I.', '..E.>>.>>.E..', '~~~.~~~~~.~~~', '.............', '..I.E...E.I..', '....<<.<<....', '.............'],
+      ['.............', '..~.......~..', '..~..I.I..~..', '.....E.E.....', '..~..I.I..~..', '..~.......~..', '.............'],
+      ['.............', '.I.v.....^.I.', '...v.iIi.^...', '...v.....^...', '...v.iIi.^...', '.I.v.....^.I.', '.............'],
+      ['~~.........~~', '~...I...I...~', '.............', '....E...E....', '.............', '~...I...I...~', '~~.........~~'],
+      ['.I.........I.', '.............', '~.~~~.~.~~~.~', '.............', '.I..E...E..I.', '.............', '.............'],
+      ['.............', '.ii..I.I..ii.', '.............', '...E.....E...', '.............', '.ii..I.I..ii.', '.............'],
+      ['.............', '..>>>>.<<<<..', '.............', '....~~~~~....', '.............', '..<<<<.>>>>..', '.............'],
+      ['.............', '...I.....I...', '.............', '...i.E.E.i...', '.............', '...I.....I...', '.............'],
+      ['.............', '..~~~...~~~..', '..~.......~..', '....EI.IE....', '..~.......~..', '..~~~...~~~..', '.............'],
+      ['.I.........I.', '.............', '...I.....I...', '......E......', '...I.....I...', '.............', '.I.........I.'],
+    ],
+    // The Cryo Vault: ice sheets (#), cryo pods (P), ice blocks (B b), frost vents (F)
+    cryo: [
+      ['.P.........P.', '...#######...', '.B.#######.b.', '...###F###...', '.b.#######.B.', '...#######...', '.P.........P.'],
+      ['.............', '.##.B...B.##.', '.##.......##.', '......F......', '.##.......##.', '.##.b...b.##.', '.............'],
+      ['.............', '..P..b.b..P..', '.............', '...B..F..B...', '.............', '..P..b.b..P..', '.............'],
+      ['.P.........P.', '..#########..', '..##B###B##..', '..#########..', '..##b###b##..', '..#########..', '.............'],
+      ['.B.........B.', '...F.....F...', '..#########..', '..#########..', '..#########..', '...F.....F...', '.b.........b.'],
+      ['.............', '.BB...#...BB.', '.....###.....', '..b.#####.b..', '.....###.....', '.BB...#...BB.', '.............'],
+      ['.............', '.............', '..P.......P..', '......B......', '..P.......P..', '.............', '.............'],
+      ['.###.........', '.###.b...F...', '......###....', '.....#####...', '....###......', '...F...b.###.', '.........###.'],
+      ['.P.P.....P.P.', '.............', '.B.........B.', '.....F.F.....', '.B.........B.', '.............', '.P.P.....P.P.'],
+      ['.............', '....bB.Bb....', '..##.....##..', '..##..F..##..', '..##.....##..', '....bB.Bb....', '.............'],
+    ],
+    // The Spore Garden: spore pods (S), snapjaws (J), planters (W w)
+    overgrowth: [
+      ['..S.......S..', '.Ww.J...J.wW.', '.....S.S.....', '.............', '.....S.S.....', '.Ww.J...J.wW.', '..S.......S..'],
+      ['.............', '..WW.....WW..', '....J...J....', '..S.......S..', '....J...J....', '..ww.....ww..', '.............'],
+      ['.............', '...S.S.S.S...', '.............', '..W..J.J..W..', '.............', '...S.S.S.S...', '.............'],
+      ['.W.........W.', '...S.....S...', '.....W.W.....', '...J.....J...', '.....w.w.....', '...S.....S...', '.w.........w.'],
+      ['.............', '.S...W.W...S.', '.....w.w.....', '...J.....J...', '.....w.w.....', '.S...W.W...S.', '.............'],
+      ['.............', '.SS.......SS.', '.S.........S.', '......J......', '.S.........S.', '.SS.......SS.', '.............'],
+      ['.............', '.WWW.....WWW.', '.............', '..S..J.J..S..', '.............', '.www.....www.', '.............'],
+      ['..w.......w..', '.............', '....J...J....', '..W...S...W..', '....J...J....', '.............', '..w.......w..'],
+      ['.W.W.....W.W.', '.............', '...S.....S...', '......S......', '...S.....S...', '.............', '.w.w.....w.w.'],
+      ['.............', '..W.J...J.W..', '..W.......W..', '.............', '..w.......w..', '..w.J...J.w..', '.............'],
+    ],
+  };
+  // item rooms: four pillars of the theme's cover
+  K.PILLAR = { foundry: 'I', cryo: 'B', overgrowth: 'W' };
+  // tile glyph -> what to put there (showcase previews, arena rooms, floor rooms)
   K.GLYPH = {
     '~': { tile: 'slag', art: 'obstacle.slag' },
     I: { tile: 'ingot', art: 'obstacle.ingot_stack', state: 'idle' }, i: { tile: 'ingot', art: 'obstacle.ingot_stack', state: 'idle_b', v2: 1 },

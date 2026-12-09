@@ -1,5 +1,5 @@
 /* =====================================================================
-   PROPOSALS · BOSS ART — two new floor guardians (not in the game yet).
+   NEXT BOSS ART — the Harrower (Spore Garden) and the Crucible (Slag Foundry).
    House style as src/art/bosses.js: P.ink outlines, D.solid cel shading,
    light from the upper-left, acid eyes, magenta enemy energy.
 

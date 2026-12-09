@@ -3,8 +3,11 @@
    Every attack plays its art telegraph before anything dangerous happens.
    Walkers path around obstacles with a shared BFS flow field.
 
-   GAME.Encounters = { hangar:[{w, diff, set:[types]}], mines, reactor, hive,
-                       pick(theme, floorNum, rng) -> [types] }
+   GAME.Encounters = { hangar:[{w, diff, set:[types]}], mines, reactor, foundry, cryo,
+                       overgrowth, hive, pick(theme, floorNum, rng) -> [types] }
+     The five newer aliens (next_enemies.js) join the run floor by floor: Tumbler
+     from floor 2, Prismid + Shroud from 3, Psion from 4, Phalanx from 5 (NEED).
+     A set with an alien that hasn't arrived yet is never picked.
    GAME.later(delay, fn)  run fn after `delay` game-seconds in the current room
                           (blocks the room from clearing until it fires)
    ===================================================================== */
@@ -589,6 +592,12 @@
       enc(4, 3, 'broodsac', 'spitter'),
       enc(4, 4, 'husk', 'skitter', 'skitter'),
       enc(3, 4, 'stinger', 'gloop', 'gloop'),
+      // newer aliens (NEED gates them by floor)
+      enc(8, 2, 'tumbler', 'tumbler', 'skitter'),
+      enc(7, 2, 'tumbler', 'shambler', 'shambler'),
+      enc(6, 3, 'tumbler', 'tumbler', 'leaper'),
+      enc(5, 3, 'prismid', 'skitter', 'skitter', 'skitter'),
+      enc(4, 4, 'shroud', 'burrower', 'burrower'),
     ],
     reactor: [
       enc(8, 3, 'stinger', 'stinger', 'buzzlet', 'buzzlet'),
@@ -604,6 +613,52 @@
       enc(4, 4, 'shellback', 'stinger', 'stinger', 'larva'),
       enc(4, 5, 'husk', 'husk', 'leaper'),
       enc(3, 5, 'volatile', 'volatile', 'volatile', 'stinger', 'stinger'),
+      // newer aliens (NEED gates them by floor)
+      enc(8, 3, 'tumbler', 'tumbler', 'spitter'),
+      enc(7, 3, 'tumbler', 'volatile', 'volatile'),
+      enc(6, 4, 'tumbler', 'husk', 'stinger'),
+      enc(5, 4, 'prismid', 'shellback', 'shambler'),
+      enc(4, 4, 'shroud', 'husk', 'stinger'),
+    ],
+    // floors 3-4: the three newer chapters (old roster + newer aliens)
+    foundry: [
+      enc(8, 3, 'tumbler', 'tumbler', 'volatile'),
+      enc(8, 3, 'prismid', 'shambler', 'shambler'),
+      enc(7, 3, 'husk', 'volatile', 'spitter'),
+      enc(7, 3, 'shellback', 'shellback', 'stinger'),
+      enc(7, 3, 'shroud', 'husk', 'skitter', 'skitter'),
+      enc(6, 4, 'prismid', 'prismid', 'tumbler'),
+      enc(6, 4, 'burrower', 'burrower', 'volatile'),
+      enc(6, 4, 'psion', 'psion', 'volatile'),
+      enc(5, 4, 'shroud', 'shellback', 'leaper'),
+      enc(5, 5, 'psion', 'prismid', 'husk'),
+      enc(4, 5, 'husk', 'husk', 'volatile', 'volatile'),
+    ],
+    cryo: [
+      enc(8, 3, 'skitter', 'skitter', 'skitter', 'tumbler'),
+      enc(8, 3, 'prismid', 'stinger', 'stinger'),
+      enc(7, 3, 'polyp', 'polyp', 'shroud'),
+      enc(7, 3, 'gloop', 'gloop', 'tumbler'),
+      enc(7, 3, 'shellback', 'spitter', 'spitter'),
+      enc(6, 4, 'prismid', 'prismid', 'skitter', 'skitter'),
+      enc(6, 4, 'shroud', 'leaper', 'leaper'),
+      enc(6, 4, 'psion', 'psion', 'stinger'),
+      enc(5, 4, 'larva', 'larva', 'larva', 'prismid'),
+      enc(5, 5, 'psion', 'shroud', 'shellback'),
+      enc(4, 5, 'stinger', 'stinger', 'stinger', 'tumbler', 'tumbler'),
+    ],
+    overgrowth: [
+      enc(8, 3, 'larva', 'larva', 'tumbler'),
+      enc(8, 3, 'broodsac', 'shroud'),
+      enc(7, 3, 'polyp', 'polyp', 'prismid'),
+      enc(7, 3, 'leaper', 'leaper', 'gloop'),
+      enc(7, 3, 'spitter', 'spitter', 'tumbler'),
+      enc(6, 4, 'shroud', 'broodsac', 'stinger'),
+      enc(6, 4, 'prismid', 'larva', 'larva', 'larva'),
+      enc(6, 4, 'psion', 'psion', 'polyp'),
+      enc(5, 4, 'burrower', 'burrower', 'shroud'),
+      enc(5, 5, 'psion', 'leaper', 'leaper', 'prismid'),
+      enc(4, 5, 'broodsac', 'broodsac', 'psion'),
     ],
     hive: [
       enc(8, 4, 'broodsac', 'broodsac', 'stinger'),
@@ -619,15 +674,27 @@
       enc(4, 5, 'burrower', 'shellback', 'leaper', 'volatile'),
       enc(4, 5, 'broodsac', 'husk', 'polyp', 'polyp'),
       enc(3, 5, 'skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'leaper'),
+      // floor 5: every newer alien, the Phalanx arrives
+      enc(8, 5, 'phalanx', 'phalanx', 'spitter'),
+      enc(7, 5, 'phalanx', 'psion', 'stinger'),
+      enc(7, 5, 'phalanx', 'shroud', 'husk'),
+      enc(6, 5, 'phalanx', 'broodsac', 'skitter', 'skitter'),
+      enc(6, 5, 'psion', 'prismid', 'larva', 'larva'),
+      enc(5, 5, 'tumbler', 'tumbler', 'shroud', 'leaper'),
+      enc(4, 5, 'phalanx', 'phalanx', 'prismid', 'psion'),
     ],
   });
+  // the floor each newer alien first shows up on
+  const NEED = (Enc.NEED = { tumbler: 2, prismid: 3, shroud: 3, psion: 4, phalanx: 5 });
+  const arrived = (x, floorNum) => x.set.every((t) => (NEED[t] || 1) <= floorNum);
   const THEME_OF = ['hangar', 'hangar', 'mines', 'reactor', 'hive'];
   Enc.pick = (theme, floorNum = 1, rng = Math.random) => {
     const r = typeof rng === 'function' ? rng : Math.random;
     const list = Enc[theme] || Enc[THEME_OF[A.clamp(floorNum, 1, 4)]] || Enc.hangar;
     const maxDiff = floorNum + 1 + (r() < 0.25 ? 1 : 0);
     const minDiff = Math.max(1, floorNum - 2);
-    let pool = list.filter((x) => x.diff <= maxDiff && x.diff >= minDiff);
+    let pool = list.filter((x) => x.diff <= maxDiff && x.diff >= minDiff && arrived(x, floorNum));
+    if (!pool.length) pool = list.filter((x) => arrived(x, floorNum));
     if (!pool.length) pool = list;
     // favor encounters near the floor's difficulty
     const weighted = pool.map((x) => [x, x.w * (x.diff >= floorNum ? 1.3 : 0.8)]);
@@ -636,5 +703,5 @@
     for (const [x, w] of weighted) { if ((v -= w) <= 0) return x.set.slice(); }
     return weighted[weighted.length - 1][0].set.slice();
   };
-  Enc.types = ['buzzlet', 'stinger', 'spitter', 'shambler', 'polyp', 'gloop', 'larva', 'skitter', 'leaper', 'shellback', 'broodsac', 'volatile', 'burrower', 'husk'];
+  Enc.types = ['buzzlet', 'stinger', 'spitter', 'shambler', 'polyp', 'gloop', 'larva', 'skitter', 'leaper', 'shellback', 'broodsac', 'volatile', 'burrower', 'husk', 'tumbler', 'prismid', 'shroud', 'psion', 'phalanx'];
 })();

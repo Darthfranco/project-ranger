@@ -292,7 +292,7 @@
   };
 
   /* ------------------------------------------------------- VERSUS */
-  const BOSS_IDS = ['boss.gorger', 'boss.hive_matriarch', 'boss.segmentor', 'boss.overseer', 'boss.warden', 'boss.brood_queen'];
+  const BOSS_IDS = ['boss.gorger', 'boss.hive_matriarch', 'boss.segmentor', 'boss.warden', 'boss.brood_queen'];
   HUD.drawVersus = function (c, cx, cy, p = 1, bossId, t = 0, o = {}) {
     const W = 440, Hh = 176, x = cx - W / 2, y = cy - Hh / 2;
     const id = bossId || BOSS_IDS.find((b) => ART.byId[b]);

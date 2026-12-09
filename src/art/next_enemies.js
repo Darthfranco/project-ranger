@@ -1,5 +1,5 @@
 /* =====================================================================
-   PROPOSALS · ENEMY ART — five new hive aliens (not in the game yet).
+   NEXT ENEMY ART — the five newer hive aliens (they join the run from floor 2).
    Same family as the roster: magenta flesh, violet chitin, acid eyes,
    tooth spikes, P.ink outlines, D.solid cel shading, goo deaths.
    Each has an ELITE recolor (variant 1) like every other alien.

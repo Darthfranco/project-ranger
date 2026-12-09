@@ -1,6 +1,7 @@
 /* =====================================================================
-   PROPOSALS · MAP RULES — the three new chapters as playable rooms.
-   NOT part of the game: only arena.html loads this.
+   NEXT MAP RULES — the floor 3-4 chapters (Slag Foundry, Cryo Vault,
+   Spore Garden) as playable rooms. floor.js dresses its rooms with
+   NX.dressRoom; the arena uses NX.buildRoom.
 
    GAME.NEXT.buildRoom(mapId, o) -> a room (GAME.makeRoom) laid out from
      ART.NEXT.MAPS[mapId] with its tiles, hazard props and painted ice.
@@ -15,7 +16,7 @@
      snapjaw    step on it: armed 0.45 s -> SNAP (1 heart / 10 dmg) -> chews 1.4 s (solid)
      ice sheet  painted floor: you keep your momentum (grip 12%)
    The player-side rules (ice, slow, conveyor push) wrap GAME.Player.update and
-   only act in rooms that carry room.hz, so the real game is untouched.
+   only act in rooms that carry room.hz, so every other floor is untouched.
    ===================================================================== */
 (function () {
   const GAME = window.GAME, ART = window.ART, A = ART.A, D = ART.D, P = ART.P, K = ART.NEXT;
@@ -38,6 +39,9 @@
   const alivePlayers = () => GAME.players().filter((q) => !q.dead);
   const walkers = () => (G.room ? G.room.enemies.filter((e) => !e.dead && !e.hidden && !e.intangible && !e.flying && e.active) : []);
   const hz = () => G.room && G.room.hz;
+  // timed room-wide hazards (grates, frost vents) go quiet once a room is cleared,
+  // so walking back through it is safe; step traps (snapjaws) stay, like floor spikes
+  const calm = () => G.room && G.room.cleared && !G.room.isArena;
 
   /* ------------------------------------------------------------ breaking tiles */
   const hit0 = GAME.hitTile;
@@ -125,7 +129,7 @@
       update(pr, dt) {
         if (!dt) return;
         const H = hz(); S.t += dt;
-        if (S.st === 'idle') { if (S.t >= S.wait && (!S.gate || H.flags[S.gate])) { S.st = 'warn'; S.t = 0; } }
+        if (S.st === 'idle') { if (S.t >= S.wait && !calm() && (!S.gate || H.flags[S.gate])) { S.st = 'warn'; S.t = 0; } }
         else if (S.st === 'warn') { if (S.t >= 0.9) { S.st = 'erupt'; S.t = 0; S.hit = new Set(); GAME.sfx('boom'); GAME.shake(0.15); } }
         else if (S.st === 'erupt') {
           if (S.t > 0.04 && S.t < 0.62) {
@@ -149,7 +153,7 @@
       update(pr, dt) {
         if (!dt) return;
         S.t += dt;
-        if (S.st === 'idle') { if (S.t >= S.wait) { S.st = 'warn'; S.t = 0; } }
+        if (S.st === 'idle') { if (S.t >= S.wait && !calm()) { S.st = 'warn'; S.t = 0; } }
         else if (S.st === 'warn') { if (S.t >= 0.8) { S.st = 'blow'; S.t = 0; GAME.sfx('splash'); } }
         else if (S.st === 'blow') {
           const q = S.t / 2.6;
@@ -259,15 +263,17 @@
   };
 
   /* ------------------------------------------------------------ build */
-  NX.buildRoom = function (id, o = {}) {
-    const M = K.MAPS[id]; if (!M) throw new Error('no map ' + id);
-    const room = GAME.makeRoom({ id: 'nx_' + id + '_' + (o.n || 0), theme: M.theme, type: o.type || 'normal', seed: o.seed || 11 });
-    room.hz = { map: id, ice: new Set(), clouds: [], pools: [], slowT: 0, push: null, pushNext: null, flags: Object.assign({}, o.flags || {}) };
-    const rows = M.rows;
+  // lay a 13x7 glyph layout (K.GLYPH) into an existing room: tiles, traps, painted ice and the
+  // hazard controller. o.kind 'boss' = grates wait for H.flags.grates (the Crucible's phase 2).
+  // o.keep: [tx, ty] cells left empty (the floor's door tiles).
+  NX.dressRoom = function (room, rows, o = {}) {
+    room.hz = { map: o.map || null, ice: new Set(), clouds: [], pools: [], slowT: 0, push: null, pushNext: null, flags: Object.assign({}, o.flags || {}) };
+    const keep = new Set((o.keep || []).map(([x, y]) => x + ',' + y));
     let er = 0, fv = 0;
     rows.forEach((row, ty) => [...row].forEach((g, tx) => {
       const Gl = K.GLYPH[g]; if (!Gl) return;
       if (Gl.paint === 'ice') { room.hz.ice.add(tx + ',' + ty); return; }
+      if (keep.has(tx + ',' + ty)) return;
       if (Gl.tile) {
         const def = GAME.TILES[Gl.tile];
         const cell = { type: Gl.tile, hp: def.hp || 1, variant: 0, v2: Gl.v2 || 0 };
@@ -276,7 +282,7 @@
         return;
       }
       if (Gl.prop === 'conveyor') room.props.push(conveyorProp(tx, ty, Gl.flow, K.joinOf(rows, tx, ty, (q) => q === g)));
-      else if (Gl.prop === 'eruption') room.props.push(...eruptionProps(tx, ty, er++, M.kind === 'boss' ? { gate: 'grates', every: 5.2 } : {}));
+      else if (Gl.prop === 'eruption') room.props.push(...eruptionProps(tx, ty, er++, o.kind === 'boss' ? { gate: 'grates', every: 5.2 } : {}));
       else if (Gl.prop === 'frostvent') room.props.push(...frostVentProps(tx, ty, fv++));
       else if (Gl.prop === 'snapjaw') room.props.push(snapjawProp(tx, ty));
     }));
@@ -285,6 +291,13 @@
     room.props.push({ kind: 'beltLatch', x: 0, y: -999, flat: true, draw() {}, update(pr, dt) { if (dt) { room.hz.pushNext = room.hz.push; room.hz.push = null; } } });
     const ice = [...room.hz.ice].map((k) => k.split(',').map(Number));
     if (ice.length) room.paint = (c) => K.iceSheet(c, ice, room.seed);
+    return room;
+  };
+  // the arena's single rooms: a showcase map or boss arena with four closed doors
+  NX.buildRoom = function (id, o = {}) {
+    const M = K.MAPS[id]; if (!M) throw new Error('no map ' + id);
+    const room = GAME.makeRoom({ id: 'nx_' + id + '_' + (o.n || 0), theme: M.theme, type: o.type || 'normal', seed: o.seed || 11 });
+    NX.dressRoom(room, M.rows, { map: id, kind: M.kind, flags: o.flags });
     ['top', 'right', 'bottom', 'left'].forEach((side) => (room.doors[side] = { type: o.doorType && side === 'top' ? o.doorType : 'normal', to: null }));
     return room;
   };

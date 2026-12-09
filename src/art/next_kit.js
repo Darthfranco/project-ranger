@@ -1,13 +1,12 @@
 /* =====================================================================
-   PROPOSALS · ART KIT — shared helpers for the proposed content
-   (3 maps, 2 bosses, 5 enemies). NOT part of the game: only
-   showcase.html and arena.html load src/proposals/*.
+   NEXT ART KIT — shared helpers for the floor 3-5 content (3 maps,
+   their guardians, the 5 newer aliens, the Hive Queen). Loaded by every
+   page through src/manifest.js; src/proposals/ holds their test pages
+   (showcase.html, sheet.html, arena.html).
 
    These mirror the private helpers in src/art/enemies.js (eye, tube,
    wing, gooDeath, hit recoil...) so the new aliens are drawn with the
    exact same line weights, cel shading, eyes, goo and death pops.
-   If one of these graduates into the game, move its art into
-   src/art/enemies.js / bosses.js and drop the copy here.
 
    ART.NEXT = { RAMPS, BASE, ELITE, eye, eyes2, glowEye, tube, tubePath,
      wing, teeth, claw, limb, shot, speedLines, puff, puddle, droplet,

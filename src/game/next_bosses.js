@@ -1,6 +1,6 @@
 /* =====================================================================
-   PROPOSALS · BOSS AI — two new floor guardians. NOT part of the game:
-   only arena.html loads this. Built like src/game/bosses.js (acts +
+   NEXT BOSS AI — the floor 3-4 guardians (Harrower, Crucible; the Rimemaw
+   is further down). Built like src/game/bosses.js (acts +
    telegraph-first attacks, enrage at a health threshold).
 
    THE HARROWER (mantis assassin) — Hades' Megaera / Hecate, Gungeon spirals
@@ -105,9 +105,22 @@
     hitJuice(c, e, () => ART.draw(c, e.art, s, e.x, e.y - (e.z || 0), e.scale || 1));
   }
   function killMinions(group) { if (!G.room) return; G.room.enemies.forEach((m) => { if (!m.dead && m.data && m.data.minionOf === group) { m.noDrop = true; GAME.killEnemy(m); } }); }
+  /* Floor tuning. A guardian's def.hp is tuned for a fresh character (the arena, floor 1).
+     On a run it follows the floor it is met on, since floors 3 and 4 can be any of the three
+     chapters: floor 3 x1.3 HP; floor 4 x1.6 HP and ELITE (its whole act clock runs 10% faster,
+     gold aura, "ELITE" on the intro card and boss bar); floor 5, the Hive Queen, x1.35 HP. */
+  const FLOOR_TUNE = { 3: { hp: 1.3 }, 4: { hp: 1.6, pace: 1.1, elite: true }, 5: { hp: 1.35 } };
   // testing aid shared with the arena: ?bosshp=0.2 scales boss HP
   const DBGK = +((location.search.match(/bosshp=([\d.]+)/) || [])[1] || 1);
-  const hpScale = (e) => { if (DBGK !== 1) e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * DBGK)); };
+  const hpScale = (e) => {
+    const T_ = e.boss && FLOOR_TUNE[(G.run && G.run.floorNum) || 1];
+    if (T_) {
+      e.hp = e.maxHp = Math.round(e.maxHp * T_.hp);
+      if (T_.pace) e.data.pace = T_.pace;
+      if (T_.elite) { e.elite = true; e.title = 'ELITE ' + String(e.def.name).replace(/^THE /, ''); }
+    }
+    if (DBGK !== 1) e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * DBGK));
+  };
   /* Live body hitboxes (shared with game_queen.js). A fixed hitR circle sits at one height,
      so rounds fired from beside a boss (they cruise ~20 px off the floor) slipped under it.
      With no hitR the engine builds an ellipse from GAME.bounds(), so for these bosses we
@@ -682,6 +695,11 @@
   });
 
   NX.BOSSES = ['harrower', 'crucible', 'rimemaw'];
+  // ELITE pace (floor 4): the guardian's timers and animations run e.data.pace x faster
+  NX.BOSSES.forEach((type) => {
+    const def = E.defs[type], up = def.update;
+    def.update = function (e, dt, G_) { const k = e.data.pace || 1; if (k !== 1 && dt) { e.st += dt * (k - 1); dt *= k; } return up.call(this, e, dt, G_); };
+  });
   // shared with game_queen.js
   NX.BOSSKIT = { shot, setAct, once, animP, clampPos, warnZone, warnLane, laneHits, laneLen, hitJuice, bossDraw, killMinions, hpScale, lob, bodyBox };
 })();

@@ -1,6 +1,6 @@
 /* =====================================================================
-   PROPOSALS · ENEMY AI — the five new aliens. NOT part of the game:
-   only arena.html loads this. Same rules as src/game/enemies.js: every
+   NEXT ENEMY AI — the five newer aliens (floor 2 on, see the encounter
+   tables in enemies.js). Same rules as src/game/enemies.js: every
    attack plays its telegraph before anything dangerous happens.
 
    phalanx   shield bruiser — front arc deflects shots (it turns slowly:
@@ -36,7 +36,9 @@
   const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
   const once = (e, k) => (e.data.f[k] ? false : (e.data.f[k] = true));
   function go(e, st) { e.play(st); e.data.f = {}; }
-  function common(e) { e.steer = true; e.data.seed = Math.random() * 100; e.data.cd = rand(0.9, 1.8); e.data.f = {}; e.extra = e.extra || {}; }
+  // same floor HP scaling as enemies.js (+12% per floor after the first)
+  const floorMul = () => 1 + 0.12 * Math.max(0, ((G.run && G.run.floorNum) || 1) - 1);
+  function common(e) { e.steer = true; e.hp = e.maxHp = Math.round(e.hp * floorMul()); e.data.seed = Math.random() * 100; e.data.cd = rand(0.9, 1.8); e.data.f = {}; e.extra = e.extra || {}; }
   function fire(e, x, y, ang, speed, o = {}) {
     const s = GAME.shoot(x, y, ang, speed, Object.assign({ team: 'enemy', dmg: 0.5, kind: 'enemy', owner: e, r: 7, z: 22 }, o));
     return s;

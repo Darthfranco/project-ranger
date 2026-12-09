@@ -1792,7 +1792,7 @@
     id: 'scene.boss', name: 'Boss Arena', w: RW, h: RH,
     draw: (c, s) => {
       const t = s.time ?? s.t ?? 0;
-      const b = findAsset(['boss.gorger', 'boss.brood_queen', 'boss.hive_matriarch', 'boss.overseer', 'boss.warden'], 'bosses');
+      const b = findAsset(['boss.gorger', 'boss.brood_queen', 'boss.hive_matriarch', 'boss.warden'], 'bosses');
       const objs = [O('obstacle.egg_cluster', 0, 0), O('obstacle.egg_cluster', 12, 0, { state: 'stage1' }), O('obstacle.egg_cluster', 0, 6, { state: 'stage2' }), O('obstacle.egg_cluster', 12, 6)];
       if (b) { const bs = pickState(b, ['idle', 'move']); objs.push({ id: b, x: 480, y: 270, state: bs }); }
       objs.push(...actors([HERO_SHOOT('down', 6, 6)]));

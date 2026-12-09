@@ -1,6 +1,6 @@
 /* =====================================================================
-   PROPOSALS · THE HIVE QUEEN, reimagined (not in the game: the real
-   final boss is still boss.brood_queen). One creature, three forms:
+   THE HIVE QUEEN — the final boss (floor 5, The Hive). It replaced the
+   Brood Queen (boss.brood_queen). One creature, three forms:
 
    I   THE COURT     a grounded empress: folded wings worn as a gown,
                      ivory crown, two scythe forelimbs, the Hive Heart

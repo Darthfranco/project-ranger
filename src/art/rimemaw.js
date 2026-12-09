@@ -1,5 +1,5 @@
 /* =====================================================================
-   PROPOSALS · THE RIMEMAW — the Cryo Vault's guardian (not in the game).
+   THE RIMEMAW — the Cryo Vault's guardian (floor 3 or 4).
    A thawed vault specimen half-frozen in its own ice cyst: frost-bitten
    violet chitin, four acid eyes, a fanged maw that breathes frost, two
    ice-pick forearms, a crown of ice crystals, and an anglerfish lure

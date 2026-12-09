@@ -1017,53 +1017,6 @@
 ]
 }
 },
-"boss.overseer": {
-"cat": "bosses",
-"name": "The Overseer",
-"box": [
--205,
--245,
-205,
-100
-],
-"states": {
-"idle": [
-2,
-1,
-0
-],
-"move": [
-1.2,
-1,
-0
-],
-"attack_a": [
-1.8,
-0,
-0
-],
-"attack_b": [
-2.2,
-0,
-0
-],
-"hurt": [
-0.5,
-0,
-0
-],
-"enrage": [
-1,
-1,
-0
-],
-"death": [
-2.6,
-0,
-0
-]
-}
-},
 "boss.warden": {
 "cat": "bosses",
 "name": "Warden Unit W7",

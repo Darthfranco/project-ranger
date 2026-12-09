@@ -4,11 +4,13 @@
    ART.BOSS_KIT.warnZone + GAME.fxFn. Projectiles via GAME.shoot.
 
    EXPORTS
-     GAME.BossTable = {1:[...], 2:[...], 3:[...], 4:['brood_queen']}
-     GAME.MID_BOSSES = ['segmentor','overseer','warden']: floors 2 and 3 always get two DIFFERENT
-       ones, rotating every run (G.run.midBosses, set in Floor.newRun). The floor-3 one is ELITE:
-       +15% HP, everything 15% faster, enrages at 55% (and harder), extra shots, a gold aura and
-       an "ELITE" name on the intro card and boss bar (e.elite, e.title).
+     GAME.BossTable = {1:[...], 2:[...], 3:[...], 4:['brood_queen']}  (mobile.html's 4-floor run;
+       game.html's 5-floor run picks its floors and bosses in floor.js: GAME.Floor.PLAN)
+     GAME.MID_BOSSES = ['segmentor','warden']: floor 2 of a run is the Mining Shafts (Segmentor)
+       or the Reactor Core (Warden). mobile.html still rotates them over its floors 2 and 3; there
+       the floor-3 one is ELITE: +15% HP, everything 15% faster, enrages at 55% (and harder),
+       extra shots, a gold aura and an "ELITE" name on the intro card and boss bar (e.elite, e.title).
+       The floor 3-5 bosses (Crucible, Rimemaw, Harrower, Hive Queen) scale in next_bosses.js.
      GAME.spawnBoss(type, room)  -> adds the boss to room.spawns (or spawns it
                                     directly when room is the current room).
                                     Multi-part bosses (segmentor, brood_queen)
@@ -92,7 +94,7 @@
   }
   function minionsAlive(room = G.room) { return room ? room.enemies.filter((m) => !m.dead && m.data && m.data.minion).length : 0; }
   // (on the final floor the cleared-up minions drop nothing: the run is over)
-  function killMinions(room = G.room) { if (!room) return; const last = G.run && G.run.floorNum >= 4; room.enemies.forEach((m) => { if (!m.dead && m.data && m.data.minion) { if (last) m.noDrop = true; GAME.killEnemy(m); } }); }
+  function killMinions(room = G.room) { if (!room) return; const last = G.run && G.run.floorNum >= (G.run.lastFloor || 4); room.enemies.forEach((m) => { if (!m.dead && m.data && m.data.minion) { if (last) m.noDrop = true; GAME.killEnemy(m); } }); }
   function groupAlive(group, except, room = G.room) { return room && room.enemies.some((m) => m !== except && !m.dead && m.bossGroup === group && !m.isPart); }
   function onGroupDeath(e) {
     if (groupAlive(e.bossGroup || e.type, e)) return;
@@ -440,84 +442,6 @@
   E.define('segmentor_body', segDef('body'));
   E.define('segmentor_tail', segDef('tail'));
 
-  /* ============================================================ OVERSEER (floor 2-3) */
-  const EYE_H = 118;
-  E.define('overseer', {
-    art: 'boss.overseer', name: 'THE OVERSEER', boss: true, hp: 320, r: 44, hitR: 58, hitY: 110, mass: 9, contact: 1, flying: true,
-    init(e) { e.noMove = true; e.noDamp = true; e.bossGroup = 'overseer'; scaleHp(e, 2); makeElite(e); setAct(e, 'drift', 'move'); e.data.wait = 1.8; e.data.tgt = [CX(), 230]; e.data.vx = 0; e.data.vy = 0; e.data.n = 0; e.y = Math.max(e.y, 200); },
-    update(e, dt) {
-      const d = e.data; d.at += dt; dt = speedUp(e, dt);
-      if (checkEnrage(e)) return;
-      const p = animP(e);
-      // slow drift that keeps its distance in the upper half
-      if (d.act === 'drift') {
-        if (Math.hypot(d.tgt[0] - e.x, d.tgt[1] - e.y) < 16) d.tgt = [CX() + GAME.rand(-240, 240), GAME.rand(200, 300)];
-        const a = Math.atan2(d.tgt[1] - e.y, d.tgt[0] - e.x), sp = d.enraged ? 70 : 48;
-        d.vx += (Math.cos(a) * sp - d.vx) * Math.min(1, 1.5 * dt); d.vy += (Math.sin(a) * sp - d.vy) * Math.min(1, 1.5 * dt);
-      } else { d.vx *= 0.9; d.vy *= 0.9; }
-      e.x += d.vx * dt; e.y += d.vy * dt; clampPos(e, 90, 120);
-      const eyeX = e.x, eyeY = e.y;
-      switch (d.act) {
-        case 'drift':
-          e.play('move', true);
-          if (d.enraged && d.at > 0.6 && once(e, 'snipe')) coneShots(e, eyeX, eyeY + 6, angP(eyeX, eyeY), 3, 0.32, 230, { z: 60 });
-          if (d.at > d.wait) { d.n++; const beam = d.n % 2 === 0; setAct(e, beam ? 'beam' : 'rings', beam ? 'attack_b' : 'attack_a'); }
-          break;
-        case 'rings': {
-          const n = (d.enraged ? 18 : 14) + (e.elite ? 4 : 0);
-          if (p >= 0.34 && once(e, 'r1')) ringShots(e, eyeX, eyeY + 4, n, 140, { z: 60, curve: 0.5, off: G.t % 1 });
-          if (p >= 0.52 && once(e, 'r2')) ringShots(e, eyeX, eyeY + 4, n, 140, { z: 60, curve: -0.5, off: 0.22 + (G.t % 1) });
-          if ((d.enraged || e.elite) && p >= 0.7 && once(e, 'r3')) ringShots(e, eyeX, eyeY + 4, 10, 190, { z: 60, kind: 'enemy_big', r: 9, off: 0.1 });
-          if (animDone(e)) { setAct(e, 'drift', 'move'); d.wait = d.enraged ? 1.1 : 1.7; }
-          break;
-        }
-        case 'beam': {
-          const a0 = PI * 0.86, a1 = PI * 0.14;
-          const fire = seg(p, 0.42, 0.86);
-          const ang = p < 0.42 ? a0 : lerp(a0, a1, smooth(fire));
-          d.beam = p >= 0.42 && p < 0.88 ? ang : null;
-          d.tel = p < 0.42 ? a0 : null;
-          if (d.beam != null) {
-            if (once(e, 'zap')) { GAME.sfx('laser'); GAME.shake(0.2); }
-            // beam hits along the ground line from the boss toward ang
-            const pp = pl();
-            if (pp) {
-              const vx = Math.cos(ang), vy = Math.sin(ang);
-              const rx = pp.x - eyeX, ry = pp.y - 8 - eyeY;
-              const along = rx * vx + ry * vy, perp = Math.abs(rx * vy - ry * vx);
-              if (along > 10 && perp < 18) GAME.damagePlayer(1, { name: 'the Overseer\'s beam' });
-            }
-            if (d.enraged && Math.floor(fire * 6) !== d.lastDrip) { d.lastDrip = Math.floor(fire * 6); shot(e, eyeX + Math.cos(ang) * 60, eyeY + Math.sin(ang) * 60, ang + PI / 2, 120, { z: 40 }); shot(e, eyeX + Math.cos(ang) * 60, eyeY + Math.sin(ang) * 60, ang - PI / 2, 120, { z: 40 }); }
-          }
-          if (animDone(e)) { d.beam = d.tel = null; setAct(e, 'drift', 'move'); d.wait = d.enraged ? 1.0 : 1.6; }
-          break;
-        }
-        case 'enrage':
-          if (d.at > 1.1) { setAct(e, 'drift', 'move'); d.wait = 0.4; }
-          break;
-      }
-    },
-    draw(c, e) {
-      const d = e.data;
-      const s = ART.makeState(e.art, e.anim, e.st, { fx: false, time: e.age, flash: e.flash > 0 ? 0.42 : 0 });
-      hitJuice(c, e, () => ART.draw(c, e.art, s, e.x, e.y, 1));
-      if (e.dead) return;
-      const ex = e.x, ey = e.y - EYE_H;
-      const L = 900;
-      if (d.tel != null) {
-        c.save(); c.setLineDash([10, 7]); c.globalAlpha = 0.45 + 0.45 * (Math.floor(G.t * 16) % 2);
-        D.line(c, ex, ey, e.x + Math.cos(d.tel) * L, e.y + Math.sin(d.tel) * L, P.enemyShot.b, 2.4); c.setLineDash([]); c.restore();
-      }
-      if (d.beam != null && ART.FX) {
-        const gx = e.x + Math.cos(d.beam) * L, gy = e.y + Math.sin(d.beam) * L;
-        c.save(); c.beginPath(); c.rect(FL.x0, 0, FL.x1 - FL.x0, FL.y1); c.clip();
-        ART.FX.laser(c, ex, ey, gx, gy, G.t, 1.35, 'enemy');
-        c.restore();
-      }
-    },
-    onDeath(e) { e.data.beam = e.data.tel = null; onGroupDeath(e); },
-  });
-
   /* ============================================================ WARDEN (floor 3) */
   E.define('warden', {
     art: 'boss.warden', name: 'WARDEN MK-IV', boss: true, hp: 420, r: 48, hitR: 60, hitY: 58, mass: 10, contact: 1,
@@ -789,9 +713,9 @@
   });
 
   /* ============================================================ TABLE + SPAWN + BAR */
-  GAME.MID_BOSSES = ['segmentor', 'overseer', 'warden'];
+  GAME.MID_BOSSES = ['segmentor', 'warden'];
   GAME.BossTable = { 1: ['gorger', 'hive_matriarch'], 2: GAME.MID_BOSSES, 3: GAME.MID_BOSSES, 4: ['brood_queen'] };
-  const SPAWN_AT = { gorger: [480, 250], hive_matriarch: [480, 250], segmentor: [480, 190], overseer: [480, 240], warden: [480, 250], brood_queen: [480, QUEEN_Y] };
+  const SPAWN_AT = { gorger: [480, 250], hive_matriarch: [480, 250], segmentor: [480, 190], warden: [480, 250], brood_queen: [480, QUEEN_Y], crucible: [480, 230], rimemaw: [480, 250], harrower: [480, 220], hive_queen: [480, 280] };
   GAME.spawnBoss = (type, room) => {
     room = room || G.room;
     const [x0, y] = SPAWN_AT[type] || [480, 250], x = x0 - 480 + CX(); // centered in any room size
