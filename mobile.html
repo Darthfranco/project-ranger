@@ -6,9 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ranger M">
+<meta name="apple-mobile-web-app-title" content="Ranger">
 <meta name="theme-color" content="#060509">
 <title>PROJECT: RANGER · MOBILE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   html,body{margin:0;height:100%;background:#060509;overflow:hidden}
   body{position:relative}
@@ -20,6 +23,20 @@
 <div id="load">loading…</div>
 <canvas id="game" tabindex="0"></canvas>
 <script>
+/* Offline app (PWA): this is the page the installed app opens (manifest.webmanifest). sw.js
+   keeps the whole game in the phone's cache so it plays with no signal. Off on localhost
+   unless ?sw=1, so edits always show; ?sw=0 removes it and its caches anywhere. */
+const SW_ON = (function(){
+  if (!('serviceWorker' in navigator)) return false;
+  const q = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (q.get('sw') === '0' || (local && !q.has('sw'))) {
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    if (window.caches) caches.keys().then((ks) => ks.filter((k) => k.startsWith('ranger-')).forEach((k) => caches.delete(k))).catch(() => {});
+    return false;
+  }
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  return true;
+})();
 /* PROJECT: RANGER · MOBILE — the second version: the same game, with new maps (bigger rooms
    built for a camera that follows you) and a zoomed-in, full-screen camera made for phones.
    Loads the shared art + game code, then swaps in src/mobile/floor.js (the maps) and adds
@@ -35,6 +52,7 @@
         document.getElementById('load').remove();
         const cv = document.getElementById('game'); cv.focus();
         GAME.boot(cv);
+        if (SW_ON && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('refresh'); // sw.js: fetch any update for next launch
         const q = new URLSearchParams(location.search);
         if (q.has('dev') && GAME.Save) { const sv = GAME.Save.get(); sv.dev = q.get('dev') !== '0'; GAME.Save.set(sv); }
         if (q.get('wins') && GAME.Save) { const sv = GAME.Save.get(); sv.winsBy = {}; q.get('wins').split(',').forEach((kv) => { const [k, v] = kv.split(':'); sv.winsBy[k] = +v; }); GAME.Save.set(sv); }

@@ -8,11 +8,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta http-equiv="refresh" content="0; url=game.html">
 <style>html,body{margin:0;height:100%;background:#060509}</style>
 </head>
 <body>
-<!-- The site's front door: straight on to the game (game.html), keeping any ?params. -->
-<script>location.replace('game.html' + location.search + location.hash);</script>
+<!-- The site's front door: phones and tablets go to the phone version (mobile.html, the installed
+     app), computers to game.html. Any ?params are kept. -->
+<script>
+  const touch = matchMedia('(pointer: coarse)').matches; // a finger is the main pointer
+  location.replace((touch ? 'mobile.html' : 'game.html') + location.search + location.hash);
+</script>
+<noscript><a href="mobile.html">Play</a></noscript>
 </body>
 </html>

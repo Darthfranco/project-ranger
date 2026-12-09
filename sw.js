@@ -1,17 +1,18 @@
 /* =====================================================================
    SERVICE WORKER: PROJECT: RANGER as an installable app that plays offline (PWA).
-   game.html registers it on a real (https) host. On localhost it is off unless the
+   mobile.html and game.html register it on a real (https) host. On localhost it is off unless the
    page is opened with ?sw=1 (so editing never fights a cache); ?sw=0 removes it.
 
-   The CORE set: game.html, index.html, the app manifest, the icons, both script
-   manifests, every script they list and the touch layer. It is kept whole in a cache
-   named ranger-core-<time>, and a set is used only once every file is in it (READY).
+   The CORE set: mobile.html (the app) and game.html, index.html, the app manifest, the
+   icons, both script manifests, every script they list, both touch layers and the rest of
+   src/mobile/. It is kept whole in a cache named ranger-core-<time>, and a set is used only
+   once every file is in it (READY).
 
      install   downloads the first set. From then on the game starts with no signal.
      fetch     CORE files come straight from the ready set (no waiting on the network).
-               Anything else (tools, mobile.html, ...) is network first, falling back
+               Anything else (tools, the art bible, ...) is network first, falling back
                to the last copy when offline.
-     refresh   game.html posts 'refresh' once the game has loaded. The worker downloads
+     refresh   mobile.html and game.html post 'refresh' once the game has loaded. The worker downloads
                the set again in the background (revalidated, so unchanged files are
                cheap) and swaps it in only if every file came back. A pushed update
                shows up on the next launch, all at once: never half old, half new.
@@ -19,7 +20,8 @@
 const PREFIX = 'ranger-core-', EXTRA = 'ranger-extra', READY = './__ready__';
 const MANIFESTS = ['./src/manifest.js', './src/game/manifest.js'];
 const BASE = [
-  './index.html', './game.html', './manifest.webmanifest', './src/game/touch.js',
+  './mobile.html', './game.html', './index.html', './manifest.webmanifest', './src/game/touch.js',
+  './src/mobile/floor.js', './src/mobile/camera.js', './src/mobile/touch.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];
@@ -80,8 +82,8 @@ self.addEventListener('fetch', (e) => {
     } catch (err) {
       const old = await (await caches.open(EXTRA)).match(key);
       if (old) return old;
-      const game = req.mode === 'navigate' && core && (await core.match(abs('./game.html')));
-      if (game) return game; // offline, on a page we never saved: the game instead
+      const app = req.mode === 'navigate' && core && (await core.match(abs('./mobile.html')));
+      if (app) return app; // offline, on a page we never saved: the app instead
       throw err;
     }
   })());

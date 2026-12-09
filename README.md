@@ -97,16 +97,20 @@ title or pause screen, or force one with `game.html?layout=phone|tablet|stacked|
 
 Hosted on an https site, the game installs to a phone's home screen and then plays with no signal.
 
-- **Install:** open the site (`index.html` goes straight to `game.html`). iPhone: Safari → Share → **Add to Home Screen**.
-  Android: Chrome → ⋮ → **Install app**. It opens full screen, with the Ranger helmet as its icon.
-- **Offline:** `sw.js` (the service worker) saves the whole game the first time it opens: `game.html`, `index.html`, both
-  script manifests and every script they list, `src/game/touch.js`, `manifest.webmanifest` and `icons/`. From then on the game
+- **Install:** open the site. `index.html` sends phones and tablets to `mobile.html` (the phone version, which is what the
+  installed app opens) and computers to `game.html`. iPhone: Safari → Share → **Add to Home Screen**. Android: Chrome → ⋮ →
+  **Install app**. It opens full screen, with the Ranger helmet as its icon.
+- **Offline:** `sw.js` (the service worker) saves the whole game the first time it opens: `mobile.html` and `game.html`,
+  `index.html`, both script manifests and every script they list, `src/mobile/`, `src/game/touch.js`,
+  `manifest.webmanifest` and `icons/`. From then on the game
   starts from that copy, with or without a connection.
 - **Updates:** each launch with a connection downloads any changes in the background and keeps them for the next launch.
   A set of files is only swapped in once every file arrived, so a launch never mixes old and new scripts. A script added to
-  `src/manifest.js` or `src/game/manifest.js` is picked up automatically; another file `game.html` needs goes in `BASE` in `sw.js`.
+  `src/manifest.js` or `src/game/manifest.js` is picked up automatically; another file `mobile.html` or `game.html` needs goes in `BASE` in `sw.js` (and in the copy line of `netlify.toml`).
 - **Saves** live in the browser's local storage. On iPhone the home-screen app has its own storage, apart from Safari.
-- **Local editing:** on `localhost` the worker stays off so edits always show. `game.html?sw=1` turns it on to test it
+- **Hosting:** Netlify, at `project-ranger.netlify.app`. Every push to `main` redeploys; `netlify.toml` publishes only the
+  game files.
+- **Local editing:** on `localhost` the worker stays off so edits always show. `mobile.html?sw=1` turns it on to test it
   (stop the server and reload: the game still runs); `?sw=0`, or any visit without `?sw=1` on localhost, removes it and its caches.
 - **Icons:** `icons/*.png` are drawn from the game's own art by `tools/icons.html`; `tools/icons.sh` writes them again.
 
