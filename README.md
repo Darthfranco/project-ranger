@@ -120,10 +120,12 @@ Hosted on an https site, the game installs to a phone's home screen and then pla
   starts from that copy, with or without a connection.
 - **Updates:** each launch with a connection downloads any changes in the background and keeps them for the next launch.
   A set of files is only swapped in once every file arrived, so a launch never mixes old and new scripts. A script added to
-  `src/manifest.js` or `src/game/manifest.js` is picked up automatically; another file `mobile.html` or `game.html` needs goes in `BASE` in `sw.js` (and in the copy line of `netlify.toml`).
+  `src/manifest.js` or `src/game/manifest.js` is picked up automatically; another file `mobile.html` or `game.html` needs goes in `BASE` in `sw.js` (and in the copy line of `.github/workflows/pages.yml` and `netlify.toml`).
 - **Saves** live in the browser's local storage. On iPhone the home-screen app has its own storage, apart from Safari.
-- **Hosting:** Netlify, at `project-ranger.netlify.app`. Every push to `main` redeploys; `netlify.toml` publishes only the
-  game files.
+- **Hosting:** GitHub Pages, at **https://darthfranco.github.io/project-ranger/** (the repo is public). Every push to `main`
+  redeploys through `.github/workflows/pages.yml`, which publishes only the game files. The earlier Netlify copy
+  (`project-ranger.netlify.app`, `netlify.toml`) still deploys too, but its free plan puts a "Powered by Netlify" badge
+  over the phone's AIM pad, so share the GitHub address. Saves don't move between the two: each site keeps its own.
 - **Local editing:** on `localhost` the worker stays off so edits always show. `mobile.html?sw=1` turns it on to test it
   (stop the server and reload: the game still runs); `?sw=0`, or any visit without `?sw=1` on localhost, removes it and its caches.
 - **Icons:** `icons/*.png` are drawn from the game's own art by `tools/icons.html`; `tools/icons.sh` writes them again.
