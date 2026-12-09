@@ -107,9 +107,9 @@
   function killMinions(group) { if (!G.room) return; G.room.enemies.forEach((m) => { if (!m.dead && m.data && m.data.minionOf === group) { m.noDrop = true; GAME.killEnemy(m); } }); }
   /* Floor tuning. A guardian's def.hp is tuned for a fresh character (the arena, floor 1).
      On a run it follows the floor it is met on, since floors 3 and 4 can be any of the three
-     chapters: floor 3 x1.3 HP; floor 4 x1.6 HP and ELITE (its whole act clock runs 10% faster,
-     gold aura, "ELITE" on the intro card and boss bar); floor 5, the Hive Queen, x1.35 HP. */
-  const FLOOR_TUNE = { 3: { hp: 1.3 }, 4: { hp: 1.6, pace: 1.1, elite: true }, 5: { hp: 1.35 } };
+     chapters: floor 3 x1.3 HP; floor 4 x2 HP and ELITE (its whole act clock runs 10% faster,
+     gold aura, "ELITE" on the intro card and boss bar); floor 5, the Hive Queen, x1.8 HP. */
+  const FLOOR_TUNE = { 3: { hp: 1.3 }, 4: { hp: 2, pace: 1.1, elite: true }, 5: { hp: 1.8 } };
   // testing aid shared with the arena: ?bosshp=0.2 scales boss HP
   const DBGK = +((location.search.match(/bosshp=([\d.]+)/) || [])[1] || 1);
   const hpScale = (e) => {

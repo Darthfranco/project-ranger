@@ -303,8 +303,8 @@ Runtime APIs for the game: `ART.draw`, `ART.ROOMS` (layered room drawing), `ART.
   `game.html?go&floors=hangar,reactor,cryo,foundry,hive` forces a plan (tests).
 - Boss scaling: floors 1-2 work as before (HP by floor). The floor 3-4 guardians and the Queen are tuned for a
   fresh character and scale with the floor they're met on (`next_bosses.js` FLOOR_TUNE): floor 3 ×1.3 HP; floor 4
-  ×1.6 HP and **ELITE** (its whole act clock 10% faster, gold aura, "ELITE" on the intro card and boss bar);
-  the Queen ×1.35 HP (both her lives).
+  ×2 HP and **ELITE** (its whole act clock 10% faster, gold aura, "ELITE" on the intro card and boss bar);
+  the Queen ×1.8 HP (both her lives).
 - Newer aliens join floor by floor (`GAME.Encounters.NEED`): Tumbler from floor 2, Prismid + Shroud from 3,
   Psion from 4, Phalanx on 5, on top of the usual +12% HP per floor and champion chance.
 - New chapter rooms (`ART.NEXT.LAYOUTS`, 10 per theme): every door tile stays open, no trap next to an entrance.
