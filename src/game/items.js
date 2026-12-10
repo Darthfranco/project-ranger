@@ -48,7 +48,6 @@
     const z = b.z || 0, r = B.circle ? B.r : (B.rx + B.ry) / 2;
     return segDist(B.cx, B.cy, b.x1, b.y1 - z, b.x2, b.y2 - z) < r + w;
   };
-  const dirAng = (d) => { const v = GAME.DIRV[d]; return Math.atan2(v[1], v[0]); };
   const liveEnemies = () => (G.room ? G.room.enemies.filter((e) => !e.dead && !e.hidden && e.active) : []);
   function nearest(x, y, maxD = 1e9) { let b = null, bd = maxD; for (const e of liveEnemies()) { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; b = e; } } return b; }
   function segDist(px, py, x1, y1, x2, y2) {
@@ -76,7 +75,7 @@
   }
   // fake volley so beam weapons respect tri/quad/flak counts
   function beamVolley(p, aim) {
-    const v = { aim, angle: dirAng(aim), count: 1, spread: 0.16, parallel: 0, dmg: p.stats.damage, speed: 430, range: p.stats.range, size: p.stats.size, kind: 'hero', flags: {}, x: 0, y: 0, z: 0, beam: true };
+    const v = { aim, angle: GAME.aimAng(p, aim), count: 1, spread: 0.16, parallel: 0, dmg: p.stats.damage, speed: 430, range: p.stats.range, size: p.stats.size, kind: 'hero', flags: {}, x: 0, y: 0, z: 0, beam: true };
     Pl().hook('volley', v);
     v.count = Math.min(v.count, 4); v.spread = Math.min(v.spread, 0.22);
     return v;
@@ -283,7 +282,7 @@
       const W = (p.wdata.charge = p.wdata.charge || { charge: 0, dir: 'down', beam: null, full: false });
       const rate = p.stats.rate / 2.7; // full charge in 1s at base fire rate
       const release = () => {
-        W.beam = { dir: W.dir, t: 0, dur: 0.42, tick: 0, hitT: new Map() };
+        W.beam = { dir: W.dir, ang: GAME.aimAng(p, W.dir), t: 0, dur: 0.42, tick: 0, hitT: new Map() };
         W.charge = 0; W.full = false; W.fullT = 0; p.shotT0 = G.t;
         GAME.sfx('laser'); GAME.sfx('boom'); GAME.shake(0.25);
       };
@@ -299,7 +298,7 @@
       const B = W.beam;
       if (B) {
         B.t += dt; B.tick -= dt;
-        const m = muzzleOf(p, B.dir), v = beamVolley(p, B.dir);
+        const m = muzzleOf(p, B.dir), v = beamVolley(p, B.dir); v.angle = B.ang; // where you pointed when it went off
         B.segs = [];
         for (let i = 0; i < v.count; i++) {
           const ang = v.angle + (i - (v.count - 1) / 2) * v.spread;
@@ -349,7 +348,7 @@
       const W = (p.wdata.orbital = p.wdata.orbital || { x: p.x, y: p.y - 70, show: 0 });
       if (W.room !== G.room) { W.room = G.room; W.x = p.x; W.y = p.y - 70; }
       if (aim) {
-        const v = GAME.DIRV[aim], sp = 340 * p.stats.shotSpeed;
+        const v = GAME.aimVec(p, aim), sp = 340 * p.stats.shotSpeed;
         W.x = A.clamp(W.x + v[0] * sp * dt, FL.x0 + 20, FL.x1 - 20); W.y = A.clamp(W.y + v[1] * sp * dt, FL.y0 + 20, FL.y1 - 10);
         W.show = 1;
         if (p.fireCd <= 0) {
@@ -378,7 +377,7 @@
       const W = (p.wdata.blade = p.wdata.blade || { blade: null });
       if (W.blade && (W.blade.dead || W.blade.room !== G.room)) W.blade = null;
       if (W.blade || !aim || p.fireCd > 0) return;
-      const m = muzzleOf(p, aim), ang = dirAng(aim);
+      const m = muzzleOf(p, aim), ang = GAME.aimAng(p, aim);
       const s = GAME.shoot(m.x, m.y, ang, 560 * p.stats.shotSpeed, { team: 'player', dmg: p.stats.damage * 1.7, r: 13 * p.stats.size, z: Math.min(m.z, 22), range: 1e6, life: 6, flags: { pierce: true, spectral: true }, knock: 170, owner: p, kind: 'hero' });
       s.room = G.room; s.phase = 'out'; s.outDist = p.stats.range * 0.72; s.status = statusFrom(p);
       s.onUpdate = (s, dt) => {
@@ -675,7 +674,7 @@
       const p = G.player;
       if (p.aim && f.cd <= 0 && !p.dead) {
         f.cd = 0.62;
-        const a = dirAng(p.aim);
+        const a = GAME.aimAng(p, p.aim);
         GAME.shoot(f.x + Math.cos(a) * 8, f.y + Math.sin(a) * 4, a, 400, { team: 'player', dmg: 3.5, r: 5, z: 26, range: 300, kind: 'hero', owner: f, knock: 80 });
         f.atkT = 0.3;
       }

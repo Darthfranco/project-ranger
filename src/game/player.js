@@ -182,8 +182,7 @@
   });
 
   Player.fireVolley = (p, aim, o = {}) => {
-    const v = GAME.DIRV[aim];
-    const base = Math.atan2(v[1], v[0]);
+    const base = GAME.aimAng(p, aim); // exact on mobile.html's 360° aim
     // spawn at the rifle's real muzzle for the pose being drawn
     const body = p.anim === 'walk_shoot' || p.anim === 'walk' || p.anim === 'fly' ? p.body : aim;
     const m = ART.HERO && ART.HERO.muzzle ? ART.HERO.muzzle(body, aim, p.skin) : { x: MUZZLE[aim][0], y: MUZZLE[aim][1] - MUZZLE[aim][2] };
@@ -201,6 +200,8 @@
     Player.hook('volley', volley);
     const smart = GAME.Combos && GAME.Combos.on();
     if (smart) GAME.Combos.volley(p, volley); // Tri + Quad = 5, Flak multiplies with them, order never matters
+    // its shape, for mobile.html's aim line (src/mobile/aim.js): how many shots, how they fan out, how far
+    p.volleyShape = { count: volley.count, spread: volley.spread, parallel: volley.parallel, off: volley.angle - base, range: volley.range, speed: volley.speed, size: volley.size, spectral: !!volley.flags.spectral };
     const shots = [];
     for (let i = 0; i < volley.count; i++) {
       const off = i - (volley.count - 1) / 2;
@@ -287,6 +288,9 @@
     // aim + weapon
     const aim = locked ? null : I.aim();
     p.aim = aim;
+    // 360° aim (mobile.html: GAME.Input.aimAngle): the exact angle rides along with the 4-way direction. It's
+    // kept after you let go, so a charged shot that goes off on release still flies where you pointed.
+    if (aim) { const a = I.aimAngle ? I.aimAngle() : null; p.aimAng = a; p.aimDir = a != null ? aim : null; }
     const w = GAME.Weapons.defs[p.weapon] || GAME.Weapons.defs.gun;
     if (w.update) w.update(p, dt, p.jamUntil > G.t ? null : aim, G); // overheated: trigger held, nothing comes out
 

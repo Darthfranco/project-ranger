@@ -21,6 +21,7 @@
    Utilities (GAME.*):
      rnd()/rand(a,b)/randInt(a,b)/pick(arr)/chance(p)  (gameplay randomness)
      dist(a,b) · angleTo(a,b) · dirOf(vx,vy) -> 'up'|'down'|'left'|'right'
+     aimAng(p, dir) / aimVec(p, dir): the angle a player's aim fires at (360° on mobile.html)
      clamp, lerp
    Spawning:
      GAME.shoot(x, y, angle, speed, opts) -> shot
@@ -99,6 +100,11 @@
     angleTo: (a, b) => Math.atan2(b.y - a.y, b.x - a.x),
     dirOf: (vx, vy) => (Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up'),
     DIRV: { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] },
+    // The exact way player p aims. mobile.html's 360° aim sets p.aimAng, plus p.aimDir: the 4-way direction it
+    // came with, which the pose and muzzle use. Weapons pass the 4-way direction they were given and get the
+    // exact angle back when it matches; game.html never sets p.aimAng, so it keeps its four directions.
+    aimAng: (p, d) => { if (p && p.aimAng != null && d && d === p.aimDir) return p.aimAng; const v = GAME.DIRV[d] || GAME.DIRV.down; return Math.atan2(v[1], v[0]); },
+    aimVec: (p, d) => { const a = GAME.aimAng(p, d); return [Math.cos(a), Math.sin(a)]; },
   });
   // seeded generator for floors / loot
   GAME.RNG = function (seed) {

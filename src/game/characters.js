@@ -260,7 +260,7 @@
         }
         GAME.Player.recalc();
         if (gains.length && GAME.UI) GAME.UI.banner(`ABSORBED ${gains.length} ITEM${gains.length > 1 ? 'S' : ''}`, gains.join(' · '));
-        const v = GAME.DIRV[p.aim || p.body || 'down'], FL = GAME.FL;
+        const v = GAME.aimVec(p, p.aim || p.body || 'down'), FL = GAME.FL;
         const hx = A.clamp(p.x + v[0] * 140, FL.x0 + 40, FL.x1 - 40), hy = A.clamp(p.y + v[1] * 120 - 10, FL.y0 + 40, FL.y1 - 30);
         spawnHole(hx, hy, p);
         GAME.sfx('boom'); GAME.shake(0.2);
@@ -290,7 +290,6 @@
   }
 
   /* ------------------------------------------------------------ HOLLOW: maul + Soul Split */
-  const dirAng = (d) => { const v = GAME.DIRV[d]; return Math.atan2(v[1], v[0]); };
   const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); };
   GAME.Weapons.define('maul', {
     priority: 3,
@@ -301,7 +300,7 @@
       if (!aim || W.cd > 0) return;
       W.cd = 1 / Math.max(0.6, p.stats.rate * 0.52);
       W.side = -W.side;
-      const ang = dirAng(aim);
+      const ang = GAME.aimAng(p, aim);
       W.swing = { t: 0, ang, side: W.side };
       p.shotT0 = G.t;
       GAME.sfx('shoot');
@@ -400,7 +399,7 @@
       if (f.hp <= 0) { p.familiars = p.familiars.filter((x) => x !== f); const x = f.x, y = f.y - f.z; GAME.fxFn(0.4, (c, q) => ART.FX && ART.FX.poof(c, x, y, q, 0.8, 7)); return; }
       if (f.anim === 'hurt' && f.st > 0.3) f.play('idle');
       f.cd -= dt;
-      if (p.aim && f.cd <= 0 && !p.dead) { f.cd = 1.35; GAME.shoot(f.x, f.y, dirAng(p.aim), 380, { team: 'player', dmg: Math.max(1, p.stats.damage * 0.4), r: 4.5, z: f.z, range: 280, kind: 'hero', owner: f, knock: 60 }); }
+      if (p.aim && f.cd <= 0 && !p.dead) { f.cd = 1.35; GAME.shoot(f.x, f.y, GAME.aimAng(p, p.aim), 380, { team: 'player', dmg: Math.max(1, p.stats.damage * 0.4), r: 4.5, z: f.z, range: 280, kind: 'hero', owner: f, knock: 60 }); }
     },
   });
   // shields become souls for Vesper
@@ -503,7 +502,7 @@
     update(f, dt) {
       const p = G.player; const aim = p.aim;
       if (aim) f.aimDir = aim;
-      const v = GAME.DIRV[f.aimDir];
+      const v = GAME.aimVec(p, f.aimDir); // exact on mobile.html's 360° aim
       const tx = aim ? p.x + v[0] * 40 : p.x - 24, ty = aim ? p.y + v[1] * 34 + 3 : p.y - 8;
       const k = Math.min(1, dt * 9); f.x += (tx - f.x) * k; f.y += (ty - f.y) * k;
       f.atkT = Math.max(0, f.atkT - dt);
@@ -514,7 +513,7 @@
   // where Buddy's rounds leave from (ground point + height)
   C.droneMuzzle = (p, aim) => {
     const f = p.drone; if (!f) return null;
-    const v = GAME.DIRV[aim || f.aimDir || 'down'];
+    const v = GAME.aimVec(p, aim || f.aimDir || 'down');
     return { x: f.x + v[0] * 13, y: f.y + Math.max(0, v[1]) * 4, z: 30 - v[1] * 3 };
   };
 })();

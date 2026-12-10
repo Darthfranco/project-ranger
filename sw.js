@@ -21,7 +21,7 @@ const PREFIX = 'ranger-core-', EXTRA = 'ranger-extra', READY = './__ready__';
 const MANIFESTS = ['./src/manifest.js', './src/game/manifest.js'];
 const BASE = [
   './mobile.html', './game.html', './index.html', './manifest.webmanifest', './src/game/touch.js',
-  './src/mobile/floor.js', './src/mobile/camera.js', './src/mobile/touch.js',
+  './src/mobile/floor.js', './src/mobile/camera.js', './src/mobile/touch.js', './src/mobile/aim.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];

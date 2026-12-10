@@ -4,9 +4,13 @@
    edge (src/mobile/camera.js follows you around the room), so there are no
    letterbox margins: the HUD lives inside the game, and on the Duo's
    top + bottom layout the top screen is all game.
-   The fire control is a floating aim stick: drag to aim (4-way), hold
-   without dragging to auto-fire at the nearest enemy, tap for a quick
-   auto-aimed burst. The pause screen adds a CAMERA button (zoom).
+   The fire control is a floating 360° aim stick: drag any way and the gun
+   keeps firing exactly that way while you hold it (src/mobile/aim.js draws
+   the aim line), hold without dragging to auto-fire at the nearest enemy,
+   tap for a quick auto-aimed burst. A controller's right stick aims 360° too.
+   GAME.Input.aim() stays 4-way (the hero's pose); GAME.Input.aimAngle() is
+   the exact angle (GAME.aimAng in core.js). The pause screen adds a CAMERA
+   button (zoom).
    v1 notes follow.
 
    Four layouts, picked automatically (or in the LAYOUT menu on the title /
@@ -211,7 +215,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
 
   /* ============================================================ INPUT */
   const T = {
-    ptr: new Map(), stick: { id: null, ox: 0, oy: 0, vx: 0, vy: 0 }, fire: { id: null, dir: null }, auto: 0,
+    ptr: new Map(), stick: { id: null, ox: 0, oy: 0, vx: 0, vy: 0 }, fire: { id: null, dir: null, ang: null, kx: 0, ky: 0 }, auto: 0,
     held: {}, down: {}, press: {}, used: {}, rep: null, touchT: -99, padT: -99, alpha: 0, lag: null,
   };
   const LIVE = { play: 1, intro: 1, trans: 1, floorTrans: 1 };
@@ -220,23 +224,34 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
   const useTouch = () => !I.pad || T.touchT >= Math.max(T.padT, I.lastPadT ?? -99);
 
   const baseMove = I.move, baseAim = I.aim;
-  // auto-aim: the nearest enemy you can see, as a 4-way direction
-  function autoDir() {
+  // auto-aim: the nearest enemy you can see. dir (4-way) poses the hero; ang is the exact line from the
+  // gun's muzzle to the middle of its body, as drawn (that's what a shot has to touch)
+  function autoAim() {
     const p = G.player; if (!p || !G.room || !GAME.nearestEnemy) return null;
     const e = GAME.nearestEnemy(p.x, p.y, 900); if (!e) return null;
-    return GAME.dirOf(e.x - p.x, (e.y - (e.z || 0) - 14) - (p.y - 30));
+    const B = GAME.enemyBody ? GAME.enemyBody(e) : { cx: e.x, cy: e.y - 14 }, dir = GAME.dirOf(B.cx - p.x, B.cy - (p.y - 30));
+    const m = ART.HERO && ART.HERO.muzzle ? ART.HERO.muzzle(dir, dir, p.skin) : { x: 0, y: -30 };
+    return { dir, ang: Math.atan2(B.cy - (p.y + m.y - (p.flying ? 10 : 0)), B.cx - (p.x + m.x)) };
+  }
+  // what the fire control is doing: { dir, ang, manual } or null. manual = you're steering it (the aim
+  // line shows). Arrow keys and a controller's face buttons stay 4-way (ang null).
+  function aimNow() {
+    const F = T.fire;
+    if (F.dir) return { dir: F.dir, ang: F.ang, manual: true };
+    if (F.id != null && !F.moved && G.t - F.t0 > 0.12) return autoAim(); // holding still: auto-fire
+    if (T.auto && G.t < T.auto) return autoAim(); // a tap: a short auto-aimed burst
+    const pad = I.pad;
+    if (pad && Math.hypot(pad.rx, pad.ry) > 0.45) return { dir: GAME.dirOf(pad.rx, pad.ry), ang: Math.atan2(pad.ry, pad.rx), manual: true };
+    const d = baseAim(); return d ? { dir: d, ang: null } : null;
   }
   I.move = () => {
     const s = T.stick;
     if (s.id != null) { const l = Math.hypot(s.vx, s.vy); if (l > 0.14) { const k = Math.min(1, (l - 0.14) / 0.56) / l; return [s.vx * k, s.vy * k]; } }
     return baseMove();
   };
-  I.aim = () => {
-    if (T.fire.dir) return T.fire.dir;
-    if (T.fire.id != null && !T.fire.moved && G.t - T.fire.t0 > 0.12) return autoDir(); // holding still: auto-fire
-    if (T.auto && G.t < T.auto) return autoDir(); // a tap: a short auto-aimed burst
-    return baseAim();
-  };
+  I.aim = () => { const a = aimNow(); return a ? a.dir : null; };
+  I.aimAngle = () => { const a = aimNow(); return a ? a.ang : null; };
+  I.aimManual = () => { const a = aimNow(); return !!(a && a.manual); };
 
   function setMouse(x, y) {
     if (!G.canvas || !GAME.toUI) return;
@@ -279,10 +294,13 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
     st.vx = dx / R; st.vy = dy / R;
   }
   function moveFire(x, y) {
-    const f = L.ctl.fire, F = T.fire, dx = x - F.ox, dy = y - F.oy;
-    if (Math.hypot(dx, dy) < Math.max(12, f.R * 0.2)) return;
-    if (F.float && Math.hypot(dx, dy) > f.R) { F.ox += dx * (1 - f.R / Math.hypot(dx, dy)); F.oy += dy * (1 - f.R / Math.hypot(dx, dy)); } // the base follows a long drag
+    const f = L.ctl.fire, F = T.fire; let dx = x - F.ox, dy = y - F.oy;
+    if (Math.hypot(dx, dy) < Math.max(12, f.R * 0.2)) { F.kx = dx / f.R; F.ky = dy / f.R; return; } // a resting thumb doesn't aim
+    if (F.float && Math.hypot(dx, dy) > f.R) { F.ox += dx * (1 - f.R / Math.hypot(dx, dy)); F.oy += dy * (1 - f.R / Math.hypot(dx, dy)); dx = x - F.ox; dy = y - F.oy; } // the base follows a long drag
     F.moved = true;
+    F.kx = dx / f.R; F.ky = dy / f.R; // the knob, under your thumb
+    F.ang = Math.atan2(dy, dx); // 360°: shots go exactly this way
+    // the hero's pose stays 4-way (a little hysteresis so a diagonal thumb doesn't flicker it)
     const cur = T.fire.dir; let nd = GAME.dirOf(dx, dy);
     if (cur && nd !== cur) { // a little hysteresis so a diagonal thumb doesn't flicker
       const h = cur === 'left' || cur === 'right', sx = cur === 'right' ? 1 : -1, sy = cur === 'down' ? 1 : -1;
@@ -304,7 +322,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
       const f = L.ctl.fire, near = Math.hypot(x - f.cx, y - f.cy) < f.R * 1.1;
       let ox = near ? f.cx : x, oy = near ? f.cy : y;
       ox = clamp(ox, f.R * 0.7, L.w - f.R * 0.7); oy = clamp(oy, (L.deck ? L.deck.y : 0) + f.R * 0.7, L.h - f.R * 0.7);
-      T.fire = { id, dir: null, ox, oy, float: !near, moved: false, t0: G.t }; T.used.fire = true;
+      T.fire = { id, dir: null, ang: null, kx: 0, ky: 0, ox, oy, float: !near, moved: false, t0: G.t }; T.used.fire = true;
     }
     else if (h.k === 'dpad') { const d = dpadDir(x, y); if (d) { I.pressed.add('arrow' + d); T.rep = { id, key: 'arrow' + d, dir: d, next: G.t + 0.42 }; } }
   }
@@ -314,7 +332,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
     else if (h.k === 'key') T.down[h.id] = false;
     else if (h.k === 'hold') { I.down.delete(h.key); T.held[h.id] = false; }
     else if (h.k === 'stick' && T.stick.id === id) T.stick = { id: null, ox: 0, oy: 0, vx: 0, vy: 0 };
-    else if (h.k === 'fire' && T.fire.id === id) { if (!T.fire.moved && G.t - T.fire.t0 < 0.3) T.auto = G.t + 0.4; T.fire = { id: null, dir: null }; }
+    else if (h.k === 'fire' && T.fire.id === id) { if (!T.fire.moved && G.t - T.fire.t0 < 0.3) T.auto = G.t + 0.4; T.fire = { id: null, dir: null, ang: null, kx: 0, ky: 0 }; }
     else if (h.k === 'dpad' && T.rep && T.rep.id === id) T.rep = null;
   }
   function releaseAll() { for (const [id, h] of T.ptr) end(h, id); T.ptr.clear(); }
@@ -381,22 +399,32 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
     if (!on && !T.used.stick) D.label(c, 'MOVE', kx, ky, Math.max(11, R * 0.19), P.cream.b);
     c.restore();
   }
-  const DIRS = { up: -Math.PI / 2, right: 0, down: Math.PI / 2, left: Math.PI };
+  // the fire control: a 360° stick. The knob follows your thumb and a gold marker on the rim points where
+  // you shoot; holding still shows AUTO, with a dimmer marker on the enemy it's firing at.
   function drawFire(c, f) {
-    const on = T.fire.id != null, x = on ? T.fire.ox : f.cx, y = on ? T.fire.oy : f.cy, R = f.R;
-    const dir = T.fire.dir || (on && !T.fire.moved ? autoDir() : null);
+    const F = T.fire, on = F.id != null, x = on ? F.ox : f.cx, y = on ? F.oy : f.cy, R = f.R;
+    const steer = on && F.dir != null, auto = on && !F.moved ? autoAim() : null, ang = steer ? F.ang : auto ? auto.ang : null;
     c.save(); if (!on) c.globalAlpha *= 0.82;
     plate(c, x, y, R, on);
-    for (const d in DIRS) {
-      const ang = DIRS[d], lit = dir === d, s = R * 0.27;
-      c.save(); c.translate(x + Math.cos(ang) * R * 0.58, y + Math.sin(ang) * R * 0.58); c.rotate(ang);
-      if (lit) D.glow(c, 0, 0, s * 3.2, P.heroShot.rgb, 0.95);
-      D.solid(c, (c) => D.rpoly(c, [s * 0.9, 0, -s * 0.62, -s * 0.86, -s * 0.62, s * 0.86], s * 0.2), lit ? P.gold : ARROW, { k: 1.6, h: 0.8, lw: 2.2 });
+    for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; c.beginPath(); c.arc(x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8, i % 2 ? 1.6 : 2.3, 0, TAU); c.fillStyle = 'rgba(242,220,178,0.35)'; c.fill(); }
+    if (ang != null) { // the marker on the rim
+      const s = R * 0.2, mx = x + Math.cos(ang) * R * 0.8, my = y + Math.sin(ang) * R * 0.8;
+      c.beginPath(); c.arc(x, y, R - 4, ang - 0.42, ang + 0.42); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = steer ? 'rgba(255,211,90,0.95)' : 'rgba(255,211,90,0.45)'; c.stroke();
+      c.save(); c.translate(mx, my); c.rotate(ang); if (steer) D.glow(c, 0, 0, s * 3, P.heroShot.rgb, 0.8);
+      D.solid(c, (c) => D.rpoly(c, [s * 0.9, 0, -s * 0.62, -s * 0.86, -s * 0.62, s * 0.86], s * 0.2), steer ? P.gold : ARROW, { k: 1.6, h: 0.8, lw: 2.2 });
       c.restore();
     }
-    if (!on && !T.used.fire) D.label(c, 'AIM', x, y, Math.max(11, R * 0.19), P.cream.b);
-    else if (on && !T.fire.moved) D.label(c, 'AUTO', x, y + R * 0.02, Math.max(10, R * 0.16), P.gold.l);
-    else { c.beginPath(); c.arc(x, y, R * 0.11, 0, TAU); c.lineWidth = 1.6; c.strokeStyle = on ? P.gold.l : 'rgba(242,220,178,0.45)'; c.stroke(); }
+    const l = Math.hypot(F.kx || 0, F.ky || 0), k = on && l > 0 ? Math.min(1, l) / l : 0;
+    const kx = x + (F.kx || 0) * k * R * 0.5, ky = y + (F.ky || 0) * k * R * 0.5, kr = R * 0.34;
+    D.solid(c, (c) => D.circ(c, kx, ky, kr), steer ? P.gold : KNOB, { k: 2.4, h: 1.2, lw: 2.6 });
+    D.stroke(c, (c) => D.circ(c, kx, ky, kr - 4), steer ? 'rgba(255,246,214,0.7)' : 'rgba(143,152,85,0.6)', 1.3);
+    if (!on && !T.used.fire) D.label(c, 'AIM', kx, ky, Math.max(11, R * 0.19), P.cream.b);
+    else if (on && !F.moved) D.label(c, 'AUTO', kx, ky + R * 0.02, Math.max(10, R * 0.16), P.gold.l);
+    else { // crosshair
+      c.lineWidth = 1.8; c.strokeStyle = steer ? 'rgba(60,40,10,0.85)' : 'rgba(242,220,178,0.45)';
+      c.beginPath(); c.arc(kx, ky, kr * 0.36, 0, TAU); c.moveTo(kx - kr * 0.62, ky); c.lineTo(kx - kr * 0.18, ky); c.moveTo(kx + kr * 0.18, ky); c.lineTo(kx + kr * 0.62, ky);
+      c.moveTo(kx, ky - kr * 0.62); c.lineTo(kx, ky - kr * 0.18); c.moveTo(kx, ky + kr * 0.18); c.lineTo(kx, ky + kr * 0.62); c.stroke();
+    }
     c.restore();
   }
   function drawItem(c, b, act, prs, tag) {
@@ -595,6 +623,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
     });
     D.label(c, 'Touch this screen to bring back the touch controls', mx, B.y + B.h - 20, 12, P.cream.dd);
   }
+  const DIRS = { up: -Math.PI / 2, right: 0, down: Math.PI / 2, left: Math.PI }; // the menu D-pad's arrows
   function drawDpad(c, s) {
     const { cx: x, cy: y, R } = s, a = R * 0.34, l = R * 0.94, dir = T.rep && T.rep.dir;
     plate(c, x, y, R * 1.08, !!dir);

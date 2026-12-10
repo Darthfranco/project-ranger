@@ -49,7 +49,7 @@
   /* ============================================================ HELPERS */
   const WEAPON_ITEM = { plasma_lance: 'laser', charge_coil: 'charge', orbital_uplink: 'orbital', arc_blade: 'blade' };
   C.WEAPON_ITEM = WEAPON_ITEM;
-  const dirAng = (d) => { const v = GAME.DIRV[d]; return Math.atan2(v[1], v[0]); };
+  const beamAng = (p, B) => (B.ang != null ? B.ang : GAME.aimAng(p, B.dir)); // a beam keeps the angle it went off at
   const angDiff = (a, b) => { let d = a - b; while (d > PI) d -= TAU; while (d < -PI) d += TAU; return d; };
   const foes = (hidden) => (G.room ? G.room.enemies.filter((e) => !e.dead && e.active && !e.intangible && (hidden || !e.hidden)) : []);
   function nearest(x, y, maxD = 1e9, except) { let b = null, bd = maxD; for (const e of foes()) { if (e === except) continue; const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; b = e; } } return b; }
@@ -350,7 +350,7 @@
   function reticle(p, dt, aim, M, key = 'sxr') {
     const W = (p.wdata[key] = p.wdata[key] || { x: p.x, y: p.y - 70, show: 0, satA: 0, satT: 0 });
     if (W.room !== G.room) { W.room = G.room; W.x = p.x; W.y = p.y - 70; }
-    if (aim) { const v = GAME.DIRV[aim], sp = 340 * p.stats.shotSpeed; W.x += v[0] * sp * dt; W.y += v[1] * sp * dt; W.show = 1; }
+    if (aim) { const v = GAME.aimVec(p, aim), sp = 340 * p.stats.shotSpeed; W.x += v[0] * sp * dt; W.y += v[1] * sp * dt; W.show = 1; }
     else W.show = Math.max(0.45, W.show - dt * 2);
     if (M.seeker) { const e = nearest(W.x, W.y); if (e) { const d = Math.hypot(e.x - W.x, e.y - W.y) || 1, sp = (aim ? 90 : 260) * dt; W.x += ((e.x - W.x) / d) * Math.min(sp, d); W.y += ((e.y - W.y) / d) * Math.min(sp, d); } } // P6
     W.x = A.clamp(W.x, FL.x0 + 20, FL.x1 - 20); W.y = A.clamp(W.y, FL.y0 + 20, FL.y1 - 10);
@@ -580,7 +580,7 @@
   }
   // throw a fan of blades (C7, C8)
   function throwBlades(p, aim, M, o = {}) {
-    const m = muzzle(p, aim), ang = dirAng(aim), cp = copies(M, 5), n = Math.min(cp.n, 14), spread = cp.flak ? 0.18 : 0.3, out = [];
+    const m = muzzle(p, aim), ang = GAME.aimAng(p, aim), cp = copies(M, 5), n = Math.min(cp.n, 14), spread = cp.flak ? 0.18 : 0.3, out = [];
     for (let i = 0; i < n; i++) { const s = blade(p, m.x, m.y, ang + (i - (n - 1) / 2) * spread, Object.assign({ M, small: cp.flak, dmgK: (o.dmgK || 1) * cp.dmgK, z: m.z }, o)); if (s) out.push(s); }
     GAME.sfx('shoot');
     return out;
@@ -611,7 +611,7 @@
       if (!aim) { W.on = 0; return; }
       W.on += dt; p.shotT0 = G.t - 0.34; C.heat(p, dt);
       const M = C.mods(p), m = muzzle(p, aim); W.z = m.z;
-      if (M.gyro) W.rings = ringSet(p, M); else W.beams = beamSet(p, m, dirAng(aim), { M, len: 1100, spectral: M.phase, flakBase: 7 });
+      if (M.gyro) W.rings = ringSet(p, M); else W.beams = beamSet(p, m, GAME.aimAng(p, aim), { M, len: 1100, spectral: M.phase, flakBase: 7 });
       W.snd -= dt; if (W.snd <= 0) { W.snd = 0.14; GAME.sfx('laser'); }
       W.tick -= dt; W.tileTick -= dt;
       if (W.tick <= 0) { W.tick = 0.1; beamTick(p, W.beams, W.rings, p.stats.damage * p.stats.rate * 0.095, 7 * Math.max(0.7, p.stats.size), m.z, M); }
@@ -629,7 +629,7 @@
   function chargeBeam(p, W, M, dt, o = {}) {
     const B = W.beam; if (!B) return;
     B.t += dt; B.tick -= dt; C.heat(p, dt); // S8: only the beam heats
-    const m = muzzle(p, B.dir), ang = dirAng(B.dir); B.z = m.z; B.m = m;
+    const m = muzzle(p, B.dir), ang = beamAng(p, B); B.z = m.z; B.m = m;
     if (B.cone) {
       B.len = 170 * Math.sqrt(p.stats.range / 330) * (o.wide || 1); B.half = 0.55;
       if (!B.done) { B.done = true; coneHits(p, m, ang, B.len, B.half, p.stats.damage * 0.7 * 7 * Math.sqrt(copies(M, 5).n / 5) * (o.dmgK || 1), M); }
@@ -647,13 +647,13 @@
   function drawChargeBeam(c, p, W) {
     const B = W.beam; if (!B) return;
     const q = B.t / B.dur, w = (W.width || 2.3) * Math.max(0.8, p.stats.size) * (q < 0.12 ? q / 0.12 : 1 - A.easeIn(A.seg(q, 0.6, 1)) * 0.9);
-    if (B.cone && B.m) return drawCone(c, B.m, dirAng(B.dir), B.len, B.half, q);
+    if (B.cone && B.m) return drawCone(c, B.m, beamAng(p, B), B.len, B.half, q);
     for (const b of B.beams || []) drawBeam(c, b, B.z || 20, w * (b.fork ? 0.6 : 1));
     if (B.rings) drawRings(c, p, B.rings, w * 0.8);
   }
   // B9: Ring Projector turns the release into one huge expanding ring
   function hugeRing(p, M, dir, k = 1) {
-    const m = muzzle(p, dir), ang = dirAng(dir), sp = 300 * p.stats.shotSpeed;
+    const m = muzzle(p, dir), ang = GAME.aimAng(p, dir), sp = 300 * p.stats.shotSpeed;
     const s = GAME.shoot(m.x, m.y, ang, sp, { team: 'player', dmg: p.stats.damage * 4 * k, r: 26, z: 18, range: p.stats.range * 1.3, life: 4, flags: { pierce: true, spectral: true }, knock: 200, owner: p, kind: 'hero' });
     if (!s) return;
     s.onUpdate = (s, dt) => { s.r = Math.min(120 * Math.max(1, p.stats.size * 0.85), s.r + 150 * dt); };
@@ -668,7 +668,7 @@
       if (!W.beam) charging(p, dt, aim, W, () => {
         GAME.sfx('laser'); GAME.sfx('boom'); GAME.shake(0.25);
         if (M.ring) return hugeRing(p, M, W.dir);
-        W.beam = { dir: W.dir, t: 0, dur: 0.42, tick: 0, cone: M.flak };
+        W.beam = { dir: W.dir, ang: GAME.aimAng(p, W.dir), t: 0, dur: 0.42, tick: 0, cone: M.flak };
       });
       chargeBeam(p, W, M, dt);
     },
@@ -707,8 +707,8 @@
     update(p, dt, aim) {
       const W = (p.wdata.sxc = p.wdata.sxc || { charge: 0, dir: 'down', beam: null, full: false, width: 1.25 });
       const M = C.mods(p); W.width = 1.25;
-      if (W.beam) { if (aim) W.beam.dir = aim; p.shotT0 = G.t - 0.34; W.snd = (W.snd || 0) - dt; if (W.snd <= 0) { W.snd = 0.14; GAME.sfx('laser'); } }
-      else charging(p, dt, aim, W, (c) => { GAME.sfx('laser'); GAME.shake(0.15); W.beam = { dir: W.dir, t: 0, dur: Math.max(0.4, 2 * c), tick: 0, cone: false }; }, { cap: 1.5, min: 0.25 });
+      if (W.beam) { if (aim) { W.beam.dir = aim; W.beam.ang = GAME.aimAng(p, aim); } p.shotT0 = G.t - 0.34; W.snd = (W.snd || 0) - dt; if (W.snd <= 0) { W.snd = 0.14; GAME.sfx('laser'); } }
+      else charging(p, dt, aim, W, (c) => { GAME.sfx('laser'); GAME.shake(0.15); W.beam = { dir: W.dir, ang: GAME.aimAng(p, W.dir), t: 0, dur: Math.max(0.4, 2 * c), tick: 0, cone: false }; }, { cap: 1.5, min: 0.25 });
       chargeBeam(p, W, M, dt, { len: beamLen(p), tickT: 0.1, perTick: p.stats.rate * 0.095 * 1.3, width: 11, dmgK: 1 });
     },
     draw(c, p) { const W = p.wdata.sxc; if (!W) return; if (!W.beam) drawCharge(c, p, W); drawChargeBeam(c, p, W); },
@@ -922,12 +922,12 @@
         if (aim) { W.dir = aim; W.charge = Math.min(1.5, W.charge + dt * (p.stats.rate / 2.7)); p.shotT0 = G.t - 0.34; if (W.charge >= 1 && !W.full) { W.full = true; GAME.sfx('charge'); } return; }
         const c = W.charge; W.charge = 0; W.full = false;
         if (c >= 0.3) { slam(p, c, M); C.heat(p, gap); W.cd = gap; return; }
-        if (c > 0 && W.cd <= 0) { swing(p, W, dirAng(W.dir), M, null); C.heat(p, gap); W.cd = gap; }
+        if (c > 0 && W.cd <= 0) { swing(p, W, GAME.aimAng(p, W.dir), M, null); C.heat(p, gap); W.cd = gap; }
         return;
       }
       if (!aim || W.cd > 0) return;
       W.cd = gap; C.heat(p, gap);
-      swing(p, W, dirAng(aim), M, fuse);
+      swing(p, W, GAME.aimAng(p, aim), M, fuse);
     },
     draw(c, p) {
       const W = p.wdata.maul; if (!W) return;

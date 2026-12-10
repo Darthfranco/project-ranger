@@ -50,10 +50,24 @@ of `game.html`'s phone layout. Characters, items, enemies, bosses, unlocks and t
   doors (cream, gold item room, teal shop, red boss). Menus, cards and the pause / death / win screens are `game.html`'s,
   centered.
 - **Fair fights**: a normal enemy that's off screen holds its fire. Bosses and their helpers always fire (they're framed).
-- **Touch** (`src/mobile/touch.js`): left thumb is a floating move stick. Right thumb is a floating aim stick: drag to aim
-  (4-way), hold still to auto-fire at the nearest enemy, tap for a short auto-aimed burst. Item, grenade, pause and stats
-  buttons as before. The phone, tablet (Duo open) and Duo top + bottom layouts all play full screen (the Duo's bottom
-  screen keeps the controls). Controllers work the same as in `game.html`. Layout choice is saved separately (`ranger.m.layout`).
+- **Touch** (`src/mobile/touch.js`): left thumb is a floating move stick. Right thumb is a floating **360° aim stick**:
+  drag any way and the gun keeps firing exactly that way for as long as you hold it (the knob follows your thumb, a gold
+  marker on the rim shows the angle; the hero's pose turns to the nearest of its four facings). Hold still to auto-fire
+  at the nearest enemy (now aimed straight at its body), tap for a short auto-aimed burst. A controller's right stick
+  aims 360° too; arrow keys and face buttons stay 4-way. Item, grenade, pause and stats buttons as before. The phone,
+  tablet (Duo open) and Duo top + bottom layouts all play full screen (the Duo's bottom screen keeps the controls).
+  Layout choice is saved separately (`ranger.m.layout`).
+- **Aim line** (`src/mobile/aim.js`): while you steer the aim, a see-through band shows where your shots go, at the
+  height they fly. Gun: one band per round (Tri-Barrel, Quad, Flak fans), out to where rounds drop, stopping at the
+  first wall or rock they can't pass. Fuse's launcher and the mega bomb: the band plus the blast circle where the bomb
+  lands. Charge Coil / Hybrid and their fusions: out to the wall (Hybrid: its short beam; Flak: the cone). Arc Blade
+  and its fusions: out to where the blade turns back. No line for the Plasma Lance (its beam is the line), the
+  reticle weapons, the maul, Gyro Ring, or auto-fire.
+- **How 360° works**: `GAME.Input.aim()` stays 4-way (poses, muzzles); `GAME.Input.aimAngle()` gives the exact angle and
+  the player keeps it as `p.aimAng`. Every weapon asks `GAME.aimAng(p, dir)` / `GAME.aimVec(p, dir)` (`src/game/core.js`)
+  for its angle, which is exact when it matches and the 4-way angle otherwise, so `game.html` (no `aimAngle`) is unchanged.
+  A new weapon should use those helpers instead of `GAME.DIRV[aim]`, and get an entry in `KIND` in `src/mobile/aim.js` if
+  a line suits it.
 - **Maps** (`src/mobile/floor.js`): fewer, bigger rooms per floor. Combat rooms come in five sizes: medium 17×9,
   large 21×11, long hall 25×7, tall 13×13 and arena 19×13 (19 maps: Crossfire, Twin Pools, Bunkers, Spike Lane, Vent Maze,
   Rubble Field, Arena, Cross Pools, Three Lanes, Powder Yard, Live Wires, Nest, Long Hall, Barricades, Spike Run, Shaft,
@@ -149,7 +163,7 @@ src/game/next_*.js  floors 3-5 content: map rules + traps (next_maps), the 5 new
 src/proposals/      test pages for that content: showcase.html (art), sheet.html, arena.html (single-stage fights)
 src/game/ui.js      title, HUD, boss intro, pause, death, victory
 src/game/touch.js   phone / iPhone Duo layouts, touch controls, controller prompts (game.html only)
-src/mobile/         mobile.html only: floor.js (the new maps), camera.js (camera, HUD, fair fights), touch.js (full-screen controls)
+src/mobile/         mobile.html only: floor.js (the new maps), camera.js (camera, HUD, fair fights), touch.js (360° aim, full-screen controls), aim.js (the aim line)
 src/gallery/        the art bible app
 src/sandbox/        the playable test room
 ```
